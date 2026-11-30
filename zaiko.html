@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<title>e-KC group 在庫管理</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b1f3a; --blue:#2563eb; --blue-l:#e8effd;
+  --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --bg:#f1f4f9; --card:#fff;
+  --ok:#059669; --ok-l:#e7f6f0; --warn:#d97706; --warn-l:#fdf3e2; --ng:#dc2626; --ng-l:#fdecec;
+  --r:18px; --sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:16px;line-height:1.5}
+.num{font-family:Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+.top{position:relative;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 20px 60px;
+  background:radial-gradient(120% 120% at 100% 0%,#1d4f91 0%,rgba(29,79,145,0) 55%),linear-gradient(160deg,#0b1f3a 0%,#122c52 100%);overflow:hidden}
+.top:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:22px 22px;-webkit-mask-image:linear-gradient(180deg,#000,transparent);mask-image:linear-gradient(180deg,#000,transparent)}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.08em;opacity:.9}
+.brand .logo{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.hero{position:relative;z-index:1;margin-top:16px}
+.hero .kind{font-size:12px;opacity:.7;letter-spacing:.12em;margin-bottom:2px}
+.hero h1{margin:0;font-size:26px;font-weight:900;line-height:1.25}
+main{max-width:560px;margin:-40px auto 0;padding:0 16px calc(28px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px;background:#fff;border-radius:16px;box-shadow:var(--sh);margin-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;border:0;background:transparent;font:inherit;font-weight:700;font-size:14px;color:var(--sub);padding:10px 12px;border-radius:12px;cursor:pointer;white-space:nowrap;position:relative}
+.tab.on{background:var(--navy);color:#fff}
+.tab .dot{position:absolute;top:6px;right:6px;width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.here{font-size:12px;color:var(--sub);margin:0 4px 10px;display:flex;justify-content:space-between}
+/* items */
+.item{display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:0;border-radius:16px;padding:14px 16px;margin-bottom:8px;font:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh)}
+.item:active{transform:scale(.99)}
+.item .nm{flex:1;min-width:0;font-weight:700;font-size:16px}
+.item .nm small{display:block;font-weight:500;font-size:12px;color:var(--sub)}
+.item .ct{text-align:right;flex:none}
+.item .ct b{font-family:Inter;font-size:24px;font-weight:800}
+.item .ct span{font-size:13px;color:var(--sub);margin-left:2px;font-weight:700}
+.item.low{box-shadow:inset 4px 0 0 var(--warn),var(--sh)}
+.item.zero{box-shadow:inset 4px 0 0 var(--ng),var(--sh)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;margin-top:2px}
+.b-low{background:var(--warn-l);color:var(--warn)} .b-zero{background:var(--ng-l);color:var(--ng)} .b-unset{background:#eef2f7;color:var(--sub)}
+.arrow{color:#cbd5e1;flex:none}
+/* buttons */
+.btn{appearance:none;border:0;width:100%;font:inherit;font-weight:700;border-radius:16px;padding:17px 18px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:transform .08s}
+.btn:active{transform:scale(.985)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn-primary{background:linear-gradient(180deg,#2f6ff0,#1d4ed8);color:#fff;font-size:18px;padding:19px;box-shadow:0 10px 24px rgba(37,99,235,.32)}
+.btn-ok{background:var(--ok);color:#fff;font-size:18px;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+.btn-ghost{background:transparent;color:var(--sub);font-weight:500;font-size:14px;padding:12px}
+.btn-soft{background:var(--blue-l);color:var(--blue)}
+.btn-ng{background:#fff;color:var(--ng);border:2px solid #f3c4c4}
+.btn[disabled]{opacity:.35}
+.stack>*+*{margin-top:10px}
+.big2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:0;border-radius:18px;padding:22px 10px;font:inherit;font-weight:900;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px}
+.choice svg{width:34px;height:34px}
+.choice small{font-weight:500;font-size:12px;opacity:.85}
+.ch-out{background:linear-gradient(180deg,#2f6ff0,#1d4ed8);color:#fff;box-shadow:0 10px 24px rgba(37,99,235,.3)}
+.ch-in{background:var(--ok);color:#fff;box-shadow:0 10px 24px rgba(5,150,105,.25)}
+/* steps */
+.steps{display:flex;gap:6px;margin:2px 0 14px}
+.steps span{flex:1;height:4px;border-radius:4px;background:#dbe3ee}
+.steps span.on{background:var(--blue)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.1em}
+h2{font-size:21px;margin:4px 0 6px;font-weight:900}
+.lead{color:var(--sub);font-size:14px;margin:0 0 16px}
+.target{display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:14px;font-weight:700}
+.target small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+/* stepper */
+.stepper{display:flex;align-items:center;gap:10px;margin:6px 0 16px}
+.stepper button{width:64px;height:64px;border-radius:18px;border:0;background:var(--blue-l);color:var(--blue);font-size:32px;font-weight:700;cursor:pointer;flex:none}
+.stepper .box{flex:1;background:var(--navy);border-radius:18px;color:#fff;text-align:center;padding:6px}
+.stepper input{width:100%;background:transparent;border:0;outline:0;color:#fff;text-align:center;font-family:Inter;font-weight:800;font-size:40px}
+.stepper .u{font-size:13px;opacity:.7}
+.countbox{background:var(--navy);border-radius:18px;padding:14px 18px;color:#fff;margin-bottom:14px}
+.countbox .k{font-size:12px;letter-spacing:.08em;opacity:.7;font-weight:700}
+.countbox .row{display:flex;align-items:baseline;gap:8px}
+.countbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-family:Inter;font-weight:800;font-size:46px}
+.countbox input::placeholder{color:rgba(255,255,255,.25)}
+.countbox .u{font-size:18px;font-weight:700;opacity:.8}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+/* people */
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.person{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 6px 10px;text-align:center;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+.person .av{width:38px;height:38px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
+.me{display:flex;align-items:center;gap:14px;background:var(--blue-l);border:1.5px solid #bcd0f7;border-radius:16px;padding:14px;width:100%;font:inherit;cursor:pointer;text-align:left}
+.me .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.me b{display:block;font-size:18px} .me small{color:var(--blue);font-weight:700;font-size:12px}
+.sec{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.1em;margin:18px 0 8px}
+.note{border-radius:12px;padding:11px 13px;font-size:14px;margin:10px 0;display:flex;gap:8px}
+.note svg{flex:none;width:18px;height:18px;margin-top:2px}
+.note.warn{background:var(--warn-l);color:#92400e} .note.err{background:var(--ng-l);color:#991b1b} .note.info{background:var(--blue-l);color:#1e3a8a} .note.ok{background:var(--ok-l);color:#065f46}
+/* done */
+.done{text-align:center;padding:26px 18px}
+.check{width:84px;height:84px;margin:4px auto 14px;border-radius:50%;background:var(--ok-l);display:grid;place-items:center}
+.check svg{width:46px;height:46px;stroke:var(--ok);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s .15s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.summary{background:var(--bg);border-radius:14px;padding:6px 14px;margin:16px 0 4px;text-align:left}
+.summary div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.summary div:last-child{border:0} .summary span{color:var(--sub)}
+#busy{position:fixed;inset:0;background:rgba(241,244,249,.72);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;font-weight:700;color:var(--navy)}
+#busy.hide{display:none}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #d6e0f0;border-top-color:var(--blue);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fade{animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.foot{text-align:center;font-size:11px;color:#94a3b8;margin-top:18px;letter-spacing:.06em}
+.empty{text-align:center;color:var(--sub);padding:30px 10px;font-size:14px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg></div>e-KC group <span style="opacity:.4">/</span> 在庫管理</div>
+  <div class="hero"><div class="kind" id="hKind">STOCK</div><h1 id="hName">読み込み中</h1></div>
+</header>
+<main id="app"></main>
+<div id="busy" class="hide"><div class="spin"></div><div id="busyTxt">送信中…</div></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbz0kf4MHF5X_YrzDrdQLAFk7REmevCjwGXy3Msbj9XTRU2nOl_v3SrfVRR53GnrBZTp/exec';
+var P = new URLSearchParams(location.search);
+var PLACE = P.get('p') || '';
+var D = null;      // { places, items, names, undoMin }
+var S = {};        // 入力中の内容
+var CUR = '';      // 表示している場所
+
+var IC = {
+  out: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/></svg>',
+  inn: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M7 14l5-5 5 5"/><path d="M5 3h14"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  chev: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>'
+};
+var COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#db2777', '#0891b2', '#4f46e5', '#65a30d'];
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function busy(on, t) { $('busy').className = on ? '' : 'hide'; if (t) $('busyTxt').textContent = t; }
+function view(h) { $('app').innerHTML = '<div class="fade">' + h + '</div>'; window.scrollTo(0, 0); }
+function color(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+function steps(n, total) { var h = '<div class="steps">'; for (var i = 1; i <= total; i++) h += '<span class="' + (i <= n ? 'on' : '') + '"></span>'; return h + '</div>'; }
+function saveName(n) { try { localStorage.setItem('zaiko_name', n); } catch (e) {} }
+function loadName() { try { return localStorage.getItem('zaiko_name') || ''; } catch (e) { return ''; } }
+function place(id) { for (var i = 0; i < D.places.length; i++) if (D.places[i].id === id) return D.places[i]; return null; }
+function item(id) { for (var i = 0; i < D.items.length; i++) if (D.items[i].id === id) return D.items[i]; return null; }
+function isLow(it) { return it.status === '少ない'; }
+
+function api(fn, args) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [] }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.msg || 'エラー'); if (j.data && j.data.ok === false) throw new Error(j.data.msg); return j.data; });
+}
+function run(fn, args, txt) { busy(true, txt); return api(fn, args).then(function (d) { busy(false); return d; }, function (e) { busy(false); fail(e.message || e); throw e; }); }
+function fail(m) {
+  view('<div class="card"><div class="eyebrow">ERROR</div><h2>うまくいきませんでした</h2><div class="note err">' + IC.alert + '<div>' + esc(m) + '</div></div>' +
+    '<p class="lead">電波の良い場所で、もう一度お試しください。</p><button class="btn btn-primary" onclick="start()">最初の画面に戻る</button></div>');
+}
+
+/* ---------- 最初 ---------- */
+function start() {
+  run('apiInit', [], '読み込み中…').then(function (r) {
+    D = r;
+    if (!CUR) CUR = place(PLACE) ? PLACE : D.places[0].id;
+    home();
+  }).catch(function () {});
+}
+
+function head() {
+  var p = place(CUR);
+  $('hKind').textContent = PLACE && CUR === PLACE ? 'この棚の在庫' : 'ほかの棚の在庫';
+  $('hName').textContent = p ? p.name : '在庫';
+}
+
+/* ---------- 在庫の一覧 ---------- */
+function home() {
+  S = { name: S.name || '' };
+  head();
+  var tabs = '<div class="tabs">' + D.places.map(function (p) {
+    var low = D.items.some(function (it) { return it.place === p.id && (isLow(it) || it.status === 'なし'); });
+    return '<button class="tab' + (p.id === CUR ? ' on' : '') + '" onclick="go(\'' + p.id + '\')">' + esc(p.short) + (low ? '<i class="dot"></i>' : '') + '</button>';
+  }).join('') + '</div>';
+  var list = D.items.filter(function (it) { return it.place === CUR; });
+  var h = tabs + '<div class="here"><span>持っていく・補充する品物を押してください</span><span>' + list.length + '品目</span></div>';
+  if (!list.length) h += '<div class="card empty">この棚には品物が登録されていません</div>';
+  list.forEach(function (it) {
+    var cls = it.status === 'なし' ? ' zero' : isLow(it) ? ' low' : '';
+    var badge = it.status === 'なし' ? '<span class="badge b-zero">在庫なし</span>' : isLow(it) ? '<span class="badge b-low">残り少ない</span>' : it.status === '数を未設定' ? '<span class="badge b-unset">数がまだ入っていません</span>' : '';
+    h += '<button class="item' + cls + '" onclick="pick(\'' + it.id + '\')"><div class="nm">' + esc(it.name) + (badge ? '<br>' + badge : '') + '</div>' +
+      '<div class="ct">' + (it.count === null ? '<span>―</span>' : '<b>' + it.count + '</b><span>' + esc(it.unit) + '</span>') + '</div><div class="arrow">' + IC.chev + '</div></button>';
+  });
+  h += '<div class="foot">e-KC group 在庫管理</div>';
+  view(h);
+}
+function go(id) { CUR = id; home(); }
+
+/* ---------- 1. どうする？ ---------- */
+function pick(id) {
+  S.id = id; var it = item(id);
+  view(card(1, 'えらんだ品物', esc(it.name),
+    '<div class="target"><div><small>' + esc(place(it.place).name) + '</small>' + esc(it.name) + '</div><div class="num" style="font-size:20px">' + (it.count === null ? '―' : it.count + '<small style="font-size:13px;color:var(--sub)"> ' + esc(it.unit) + '</small>') + '</div></div>' +
+    '<div class="big2"><button class="choice ch-out" onclick="setType(\'out\')">' + IC.out + '持っていく<small>棚から取り出す</small></button>' +
+    '<button class="choice ch-in" onclick="setType(\'in\')">' + IC.inn + '補充した<small>棚に入れた</small></button></div>' +
+    '<button class="btn btn-ghost" onclick="home()" style="margin-top:8px">← 一覧に戻る</button>'));
+}
+function card(n, eyebrow, title, body) {
+  return '<div class="card">' + steps(n, 4) + '<div class="eyebrow">' + eyebrow + '</div><h2>' + title + '</h2>' + body + '</div>';
+}
+function setType(t) { S.type = t; S.qty = 1; qty(); }
+
+/* ---------- 2. 数 ---------- */
+function qty() {
+  var it = item(S.id), out = S.type === 'out';
+  view(card(2, out ? '持っていく' : '補充した', (out ? 'いくつ持っていきますか？' : 'いくつ補充しましたか？'),
+    '<p class="lead">' + esc(it.name) + '（単位：' + esc(it.unit) + '）</p>' +
+    '<div class="stepper"><button onclick="bump(-1)">−</button><div class="box"><input id="q" class="num" type="number" inputmode="numeric" min="1" value="' + S.qty + '"><div class="u">' + esc(it.unit) + '</div></div><button onclick="bump(1)">＋</button></div>' +
+    '<div class="stack"><button class="btn btn-primary" onclick="qtyNext()">次へ</button><button class="btn btn-ghost" onclick="pick(S.id)">← 戻る</button></div>'));
+}
+function bump(d) { var q = $('q'); var v = Math.max(1, (parseInt(q.value, 10) || 0) + d); q.value = v; }
+function qtyNext() {
+  var v = parseInt($('q').value, 10);
+  if (!(v >= 1)) { $('q').focus(); return; }
+  S.qty = v; who();
+}
+
+/* ---------- 3. 名前 ---------- */
+function who() {
+  var last = S.name || loadName();
+  var h = '';
+  if (last && D.names.indexOf(last) >= 0) {
+    h += '<button class="me" onclick="setNameI(' + D.names.indexOf(last) + ')"><div class="av" style="background:' + color(last) + '">' + esc(last.charAt(0)) + '</div><div><small>前回の名前</small><b>' + esc(last) + '</b></div></button>';
+    h += '<div class="sec">ほかの人</div>';
+  }
+  h += '<div class="people">' + D.names.filter(function (n) { return n !== last; }).map(function (n) {
+    return '<button class="person" onclick="setNameI(' + D.names.indexOf(n) + ')"><div class="av" style="background:' + color(n) + '">' + esc(n.charAt(0)) + '</div>' + esc(n) + '</button>';
+  }).join('') + '</div>';
+  if (!D.names.length) h += '<div class="note warn">' + IC.alert + '<div>名前がまだ登録されていません。担当者に伝えてください。</div></div>';
+  view(card(3, '名前', 'あなたの名前を押してください', '<p class="lead">名前が無い時は、担当者に伝えてください。</p>' + h +
+    '<button class="btn btn-ghost" onclick="qty()" style="margin-top:8px">← 戻る</button>'));
+}
+function setNameI(i) { setName(D.names[i]); }
+function setName(n) { S.name = n; saveName(n); S.retry = false; countStep(); }
+
+/* ---------- 4. 棚の数を数える ---------- */
+function countStep(again) {
+  var it = item(S.id), out = S.type === 'out';
+  var body = '';
+  if (again) {
+    body += '<div class="note warn">' + IC.alert + '<div><b>数が合いません。</b><br>入れた数が、これまでの記録から計算した数と違います。お手数ですが、もう一度棚の数を数えてください。</div></div>';
+  }
+  body += '<p class="lead">' + (out ? '持っていったあと、棚に<b>残っている</b>' : '補充したあと、棚に<b>ある</b>') + '「' + esc(it.name) + '」を全部数えて入れてください。</p>' +
+    '<div class="countbox"><div class="k">棚にある数</div><div class="row"><input id="c" class="num" type="number" inputmode="numeric" min="0" placeholder="0"><span class="u">' + esc(it.unit) + '</span></div></div>' +
+    '<div class="target" style="font-weight:500;font-size:14px"><div>' + (out ? '持っていく' : '補充した') + '</div><div><b class="num">' + S.qty + '</b> ' + esc(it.unit) + '　/　' + esc(S.name) + '</div></div>' +
+    '<div class="stack"><button class="btn ' + (out ? 'btn-primary' : 'btn-ok') + '" onclick="send()">記録する</button><button class="btn btn-ghost" onclick="who()">← 戻る</button></div>';
+  view(card(4, again ? 'もう一度' : '数をたしかめる', again ? 'もう一度、数えてください' : '棚の数を数えてください', body));
+  setTimeout(function () { var c = $('c'); if (c) c.focus(); }, 300);
+}
+function send() {
+  var c = $('c').value;
+  if (c === '' || !(parseInt(c, 10) >= 0)) { $('c').focus(); return; }
+  var count = parseInt(c, 10);
+  run('apiMove', [{ id: S.id, type: S.type, qty: S.qty, count: count, name: S.name, retry: !!S.retry }], '記録しています…').then(function (r) {
+    if (r.mismatch) { S.retry = true; countStep(true); return; }
+    replaceItem(r.item);
+    S.rec = r; S.count = count;
+    done();
+  }).catch(function () {});
+}
+function replaceItem(n) { for (var i = 0; i < D.items.length; i++) if (D.items[i].id === n.id) D.items[i] = n; }
+
+/* ---------- 完了 ---------- */
+function done() {
+  var it = item(S.id), r = S.rec, out = S.type === 'out';
+  var notes = '';
+  if (r.diff) notes += '<div class="note warn">' + IC.alert + '<div>数のずれ（' + (r.diff > 0 ? '+' : '') + r.diff + esc(it.unit) + '）があったので、数えた数を正しい数にして担当者に知らせました。</div></div>';
+  if (r.low) notes += '<div class="note info">' + IC.info + '<div>残りが少なくなったので、担当者にLINEで知らせました。</div></div>';
+  view('<div class="card done"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>' +
+    '<h2>記録しました</h2><p class="lead">ありがとうございました。</p>' + notes +
+    '<div class="summary"><div><span>品物</span><b>' + esc(it.name) + '</b></div><div><span>' + (out ? '持っていった数' : '補充した数') + '</span><b class="num">' + S.qty + ' ' + esc(it.unit) + '</b></div>' +
+    '<div><span>棚の残り</span><b class="num">' + S.count + ' ' + esc(it.unit) + '</b></div><div><span>名前</span><b>' + esc(S.name) + '</b></div></div>' +
+    '<div class="stack" style="margin-top:16px"><button class="btn btn-primary" onclick="home()">続けて別の品物を記録する</button>' +
+    '<button class="btn btn-ng" id="undoBtn" onclick="undo()">まちがえたので取り消す</button></div>' +
+    '<p class="lead" style="margin-top:10px;font-size:12px">取り消しは' + D.undoMin + '分以内、この画面からだけできます。</p></div>');
+  S.doneAt = Date.now();
+}
+function undo() {
+  if (Date.now() - S.doneAt > D.undoMin * 60000) { alert(D.undoMin + '分を過ぎたので、ここでは取り消せません。担当者に伝えてください。'); return; }
+  if (!confirm('いまの記録を取り消しますか？')) return;
+  run('apiUndo', [S.rec.recId, S.rec.undoKey], '取り消しています…').then(function (r) {
+    replaceItem(r.item);
+    view('<div class="card done"><h2>取り消しました</h2><p class="lead">棚の数は、記録する前の数に戻りました。</p><button class="btn btn-primary" onclick="home()">一覧に戻る</button></div>');
+  }).catch(function () {});
+}
+
+start();
+</script>
+</body>
+</html>

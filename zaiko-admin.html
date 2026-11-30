@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>在庫管理 管理ページ｜e-KC group</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0b1f3a;--blue:#2563eb;--blue-l:#e8effd;--ink:#0f172a;--sub:#64748b;--line:#e2e8f0;--bg:#f1f4f9;--ok:#059669;--ok-l:#e7f6f0;--warn:#d97706;--warn-l:#fdf3e2;--ng:#dc2626;--ng-l:#fdecec;--sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.6 "Noto Sans JP",system-ui,sans-serif}
+.num{font-family:Inter,"Noto Sans JP";font-variant-numeric:tabular-nums}
+header{background:linear-gradient(160deg,#0b1f3a,#122c52);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:900}
+header .sp{flex:1}
+.hb{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:10px;padding:7px 12px;font:inherit;font-weight:700;cursor:pointer;text-decoration:none;font-size:13px}
+.wrap{max-width:1100px;margin:0 auto;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:var(--sh);border:0;font:inherit;text-align:left;cursor:pointer}
+.kpi .k{font-size:12px;color:var(--sub);font-weight:700}
+.kpi .v{font-size:28px;font-weight:800;font-family:Inter}
+.kpi.on{outline:2px solid var(--blue)}
+.k-low .v{color:var(--warn)} .k-zero .v{color:var(--ng)} .k-unset .v{color:var(--sub)}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:0;background:none;font:inherit;font-weight:700;padding:10px 16px;color:var(--sub);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+.tabs button.on{color:var(--navy);border-color:var(--blue)}
+.bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.f{font:inherit;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff;outline:0}
+.f:focus{border-color:var(--blue)}
+.btn{font:inherit;font-weight:700;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.b-pri{background:var(--blue);color:#fff} .b-ok{background:var(--ok);color:#fff} .b-soft{background:var(--blue-l);color:var(--blue)} .b-ng{background:var(--ng-l);color:var(--ng)} .b-ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink)}
+.btn[disabled]{opacity:.4}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:var(--sh)}
+th,td{padding:9px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{background:#f8fafc;font-size:12px;color:var(--sub);font-weight:700;white-space:nowrap}
+td.r,th.r{text-align:right}
+tr.low td{background:#fffaf0} tr.zero td{background:#fff5f5}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.b-OK{background:var(--ok-l);color:var(--ok)} .b-少ない{background:var(--warn-l);color:var(--warn)} .b-なし{background:var(--ng-l);color:var(--ng)} .b-数を未設定{background:#eef2f7;color:var(--sub)}
+.t-持っていく{color:var(--blue);font-weight:700} .t-補充{color:var(--ok);font-weight:700} .t-棚卸し,.t-修正{color:#7c3aed;font-weight:700} .t-取消,.t-削除{color:var(--ng);font-weight:700}
+.diff{color:var(--ng);font-weight:700}
+.undone td{text-decoration:line-through;color:#94a3b8}
+.cnt{width:90px;text-align:right}
+.place-h{font-weight:900;font-size:15px;margin:18px 0 8px}
+.login{max-width:380px;margin:60px auto;background:#fff;border-radius:18px;padding:26px;box-shadow:var(--sh)}
+.login h2{margin:0 0 6px}
+.err{color:var(--ng);display:none;margin-top:8px}
+.dlg{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:40;padding:16px}
+.dlg.on{display:flex}
+.box{background:#fff;border-radius:18px;padding:22px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.box h3{margin:0 0 12px}
+.box label{display:block;font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 4px}
+.box .f{width:100%}
+.acts{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.hint{font-size:12px;color:var(--sub)}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:10px 18px;border-radius:12px;font-weight:700;display:none;z-index:60}
+.names{display:flex;flex-wrap:wrap;gap:8px}
+.names span{background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;display:inline-flex;gap:6px;align-items:center;font-weight:700}
+.names button{border:0;background:var(--ng-l);color:var(--ng);border-radius:50%;width:22px;height:22px;cursor:pointer;font-weight:700}
+.empty{text-align:center;color:var(--sub);padding:24px}
+@media(max-width:720px){.kpis{grid-template-columns:repeat(2,1fr)} th,td{padding:8px} .hide-s{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>在庫管理 管理ページ</h1><span class="hint" style="color:#cbd5e1">e-KC group</span><span class="sp"></span>
+  <a class="hb" id="sheetBtn" target="_blank" rel="noopener" style="display:none">記録の表を開く</a>
+  <a class="hb" href="zaiko-qr.html" target="_blank" rel="noopener">QRを印刷</a>
+  <button class="hb" id="reload" style="display:none">最新にする</button>
+  <button class="hb" id="logout" style="display:none">ログアウト</button>
+</header>
+<div class="wrap" id="app"></div>
+
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<div id="toast"></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbz0kf4MHF5X_YrzDrdQLAFk7REmevCjwGXy3Msbj9XTRU2nOl_v3SrfVRR53GnrBZTp/exec';
+var KEY = '', D = null, TAB = 'stock', PF = '', KF = '', CNT_PLACE = 'L1';
+try { KEY = localStorage.getItem('ekcAdminKey') || ''; } catch (e) {}
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function api(fn, args) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: [KEY].concat(args || []) }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) { if (!j.ok) throw new Error(j.msg || 'エラー'); if (j.data && j.data.ok === false) throw new Error(j.data.msg); return j.data; });
+}
+function toast(m) { var t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 2600); }
+function place(id) { for (var i = 0; i < D.places.length; i++) if (D.places[i].id === id) return D.places[i]; return { name: id, short: id }; }
+function item(id) { for (var i = 0; i < D.items.length; i++) if (D.items[i].id === id) return D.items[i]; return null; }
+function dlg(h) { $('dlgBox').innerHTML = h; $('dlg').classList.add('on'); }
+function closeDlg() { $('dlg').classList.remove('on'); }
+$('dlg').onclick = function (e) { if (e.target === $('dlg')) closeDlg(); };
+
+/* ---------- ログイン ---------- */
+function login(msg) {
+  ['reload', 'logout', 'sheetBtn'].forEach(function (id) { $(id).style.display = 'none'; });
+  $('app').innerHTML = '<div class="login"><h2>管理ページ</h2><p class="hint">合言葉を入力してください。このパソコンでは、次回から入力は不要です。</p>' +
+    '<input class="f" id="key" type="password" style="width:100%" placeholder="合言葉"><div class="err" id="lerr"></div>' +
+    '<div class="acts"><button class="btn b-pri" id="go" style="width:100%;justify-content:center;padding:12px">入る</button></div></div>';
+  if (msg) { $('lerr').textContent = msg; $('lerr').style.display = 'block'; }
+  var go = function () {
+    KEY = $('key').value.trim(); if (!KEY) return; $('go').disabled = true;
+    api('adminLogin').then(function () { try { localStorage.setItem('ekcAdminKey', KEY); } catch (e) {} load(); })
+      .catch(function (e) { $('go').disabled = false; $('lerr').textContent = e.message; $('lerr').style.display = 'block'; });
+  };
+  $('go').onclick = go; $('key').onkeydown = function (e) { if (e.key === 'Enter') go(); }; $('key').focus();
+}
+$('logout').onclick = function () { try { localStorage.removeItem('ekcAdminKey'); } catch (e) {} KEY = ''; login(); };
+$('reload').onclick = function () { load(); };
+
+function load() {
+  if (!KEY) { login(); return; }
+  $('app').innerHTML = '<div class="empty">読み込み中…</div>';
+  api('adminData').then(function (d) {
+    D = d;
+    $('reload').style.display = $('logout').style.display = '';
+    $('sheetBtn').href = d.ssUrl; $('sheetBtn').style.display = '';
+    render();
+  }).catch(function (e) { if (/合言葉/.test(e.message)) login(e.message); else $('app').innerHTML = '<div class="empty">読み込めませんでした：' + esc(e.message) + '</div>'; });
+}
+
+/* ---------- 画面 ---------- */
+function render() {
+  var c = { low: 0, zero: 0, unset: 0 };
+  D.items.forEach(function (it) { if (it.status === '少ない') c.low++; else if (it.status === 'なし') c.zero++; else if (it.status === '数を未設定') c.unset++; });
+  var h = '<div class="kpis">' +
+    kpi('', '品目の数', D.items.length) + kpi('low', '残り少ない', c.low) + kpi('zero', '在庫なし', c.zero) + kpi('unset', '数が未設定', c.unset) + '</div>';
+  h += '<div class="tabs">' + [['stock', '在庫の一覧'], ['count', '棚卸し（数をまとめて入れる）'], ['log', '記録'], ['names', '名前'], ['set', '設定']].map(function (t) {
+    return '<button class="' + (TAB === t[0] ? 'on' : '') + '" onclick="TAB=\'' + t[0] + '\';render()">' + t[1] + '</button>';
+  }).join('') + '</div>';
+  h += TAB === 'stock' ? stock() : TAB === 'count' ? countView() : TAB === 'log' ? logView() : TAB === 'names' ? namesView() : setView();
+  $('app').innerHTML = h;
+}
+function kpi(k, label, v) {
+  return '<button class="kpi k-' + (k || 'all') + (KF === k && k ? ' on' : '') + '" onclick="KF=(KF===\'' + k + '\'?\'\':\'' + k + '\');TAB=\'stock\';render()"><div class="k">' + label + '</div><div class="v">' + v + '</div></button>';
+}
+function placeSelect(id, val, onch, all) {
+  return '<select class="f" id="' + id + '"' + (onch ? ' onchange="' + onch + '"' : '') + '>' + (all ? '<option value="">すべての場所</option>' : '') +
+    D.places.map(function (p) { return '<option value="' + p.id + '"' + (p.id === val ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>';
+}
+function badge(s) { return '<span class="badge b-' + s + '">' + (s === '数を未設定' ? '未設定' : s) + '</span>'; }
+
+/* 在庫の一覧 */
+function stock() {
+  var h = '<div class="bar">' + placeSelect('pf', PF, 'PF=this.value;render()', true) +
+    (KF ? '<button class="btn b-ghost" onclick="KF=\'\';render()">× 全部に戻す</button>' : '') +
+    '<span style="flex:1"></span><button class="btn b-pri" onclick="edit()">＋ 品目を足す</button></div>';
+  var list = D.items.filter(function (it) {
+    if (PF && it.place !== PF) return false;
+    if (KF === 'low') return it.status === '少ない';
+    if (KF === 'zero') return it.status === 'なし';
+    if (KF === 'unset') return it.status === '数を未設定';
+    return true;
+  });
+  if (!list.length) return h + '<div class="empty">当てはまる品目はありません</div>';
+  h += '<table><thead><tr><th>場所</th><th>品名</th><th class="r">今の数</th><th>単位</th><th class="r">規定数</th><th>状態</th><th class="hide-s">最後に動いた</th><th></th></tr></thead><tbody>';
+  list.forEach(function (it) {
+    h += '<tr class="' + (it.status === '少ない' ? 'low' : it.status === 'なし' ? 'zero' : '') + '"><td>' + esc(place(it.place).short) + '</td><td><b>' + esc(it.name) + '</b></td>' +
+      '<td class="r num"><b>' + (it.count === null ? '―' : it.count) + '</b></td><td>' + esc(it.unit) + '</td><td class="r num">' + (it.th === null ? '<span class="hint">未設定</span>' : it.th) + '</td>' +
+      '<td>' + badge(it.status) + '</td><td class="hide-s hint">' + esc(it.lastAt) + (it.lastBy ? '　' + esc(it.lastBy) : '') + '</td>' +
+      '<td class="r"><button class="btn b-soft" onclick="edit(\'' + it.id + '\')">直す ›</button></td></tr>';
+  });
+  return h + '</tbody></table><p class="hint">規定数＝この数以下になったらLINEで知らせる数。規定数が未設定の品目は知らせません。</p>';
+}
+
+/* 品目の追加・修正 */
+function edit(id) {
+  var it = id ? item(id) : { place: PF || 'L1', name: '', unit: '個', count: null, th: null };
+  dlg('<h3>' + (id ? '品目を直す' : '品目を足す') + '</h3>' +
+    '<label>場所</label>' + placeSelect('e_place', it.place) +
+    '<label>品名</label><input class="f" id="e_name" value="' + esc(it.name) + '">' +
+    '<label>単位（数え方）</label><input class="f" id="e_unit" value="' + esc(it.unit) + '" placeholder="個・本・箱・袋 など">' +
+    '<label>今の数</label><input class="f num" id="e_count" type="number" min="0" value="' + (it.count === null ? '' : it.count) + '">' +
+    '<div class="hint">数を変えると「修正」として記録に残ります。</div>' +
+    '<label>規定数（この数以下でLINEの知らせ）</label><input class="f num" id="e_th" type="number" min="0" value="' + (it.th === null ? '' : it.th) + '">' +
+    '<div class="acts">' + (id ? '<button class="btn b-ng" onclick="del(\'' + id + '\')" style="margin-right:auto">削除</button>' : '') +
+    '<button class="btn b-ghost" onclick="closeDlg()">やめる</button><button class="btn b-pri" id="e_save">保存する</button></div>');
+  $('e_save').onclick = function () {
+    var o = { id: id || '', place: $('e_place').value, name: $('e_name').value, unit: $('e_unit').value, count: $('e_count').value, th: $('e_th').value };
+    $('e_save').disabled = true;
+    api('adminSaveItem', [o]).then(function () { closeDlg(); toast('保存しました'); load(); })
+      .catch(function (e) { $('e_save').disabled = false; alert(e.message); });
+  };
+}
+function del(id) {
+  var it = item(id);
+  if (!confirm('「' + it.name + '」を削除しますか？（これまでの記録は残ります）')) return;
+  api('adminDeleteItem', [id]).then(function () { closeDlg(); toast('削除しました'); load(); }).catch(function (e) { alert(e.message); });
+}
+
+/* 棚卸し */
+function countView() {
+  var list = D.items.filter(function (it) { return it.place === CNT_PLACE; });
+  var h = '<div class="bar">' + placeSelect('cp', CNT_PLACE, 'CNT_PLACE=this.value;render()') +
+    '<input class="f" id="cby" placeholder="数えた人の名前" style="width:160px"><span class="hint">棚の数を数えて入れてください。空欄の品目は変えません。</span></div>';
+  if (!list.length) return h + '<div class="empty">この場所には品目がありません</div>';
+  h += '<table><thead><tr><th>品名</th><th class="r">記録上の数</th><th class="r">数えた数</th><th>単位</th><th class="r">規定数</th></tr></thead><tbody>';
+  list.forEach(function (it) {
+    h += '<tr><td><b>' + esc(it.name) + '</b></td><td class="r num">' + (it.count === null ? '―' : it.count) + '</td>' +
+      '<td class="r"><input class="f num cnt" type="number" min="0" data-id="' + it.id + '"></td><td>' + esc(it.unit) + '</td>' +
+      '<td class="r num">' + (it.th === null ? '<span class="hint">未設定</span>' : it.th) + '</td></tr>';
+  });
+  return h + '</tbody></table><div class="acts"><button class="btn b-ok" onclick="saveCount()" id="cSave">数えた数で保存する</button></div>' +
+    '<p class="hint">規定数は「在庫の一覧」の「直す」から入れます。</p>';
+}
+function saveCount() {
+  var counts = {}, n = 0;
+  document.querySelectorAll('.cnt').forEach(function (i) { if (i.value !== '') { counts[i.dataset.id] = i.value; n++; } });
+  if (!n) { alert('数が1つも入っていません'); return; }
+  $('cSave').disabled = true;
+  api('adminCount', [CNT_PLACE, counts, $('cby').value.trim()]).then(function (r) {
+    toast(r.changed + '品目を保存しました' + (r.lows ? '（残り少ない品目をLINEで知らせました）' : '')); load();
+  }).catch(function (e) { $('cSave').disabled = false; alert(e.message); });
+}
+
+/* 記録 */
+var LQ = '';
+function logView() {
+  var h = '<div class="bar"><input class="f" placeholder="品名・名前で探す" value="' + esc(LQ) + '" oninput="LQ=this.value;$(\'logT\').innerHTML=logRows()" style="width:240px">' +
+    '<span class="hint">新しい順に最大400件。全部はスプレッドシートの「記録」シートにあります。</span></div>';
+  return h + '<table><thead><tr><th>日時</th><th>場所</th><th>品名</th><th>種類</th><th class="r">数量</th><th class="r">前の数</th><th class="r">数えた数</th><th class="r">ずれ</th><th>名前</th></tr></thead><tbody id="logT">' + logRows() + '</tbody></table>';
+}
+function logRows() {
+  var q = LQ.trim();
+  var rows = D.logs.filter(function (l) { return !q || String(l.name).indexOf(q) >= 0 || String(l.by).indexOf(q) >= 0; });
+  if (!rows.length) return '<tr><td colspan="9" class="empty">記録はまだありません</td></tr>';
+  return rows.map(function (l) {
+    return '<tr class="' + (l.undone ? 'undone' : '') + '"><td class="num hint">' + esc(l.at) + '</td><td>' + esc(String(l.place).replace(/^\S+\s/, '')) + '</td><td><b>' + esc(l.name) + '</b></td>' +
+      '<td class="t-' + esc(l.type) + '">' + esc(l.type) + (l.undone ? '（取消済み）' : '') + '</td><td class="r num">' + esc(l.qty) + '</td><td class="r num">' + esc(l.before) + '</td>' +
+      '<td class="r num">' + esc(l.count) + '</td><td class="r num">' + (l.diff !== '' && Number(l.diff) !== 0 ? '<span class="diff">' + (l.diff > 0 ? '+' : '') + esc(l.diff) + '</span>' : '') + '</td><td>' + esc(l.by) + '</td></tr>';
+  }).join('');
+}
+
+/* 名前 */
+function namesView() {
+  return '<div class="bar"><input class="f" id="nn" placeholder="名前を足す（例：山本）" style="width:220px"><button class="btn b-pri" onclick="addName()">足す</button>' +
+    '<span class="hint">QRの画面で選ぶ名前です。</span></div><div class="names">' +
+    (D.names.length ? D.names.map(function (n, i) { return '<span>' + esc(n) + '<button title="消す" onclick="delName(' + i + ')">×</button></span>'; }).join('') : '<div class="empty">まだ登録されていません</div>') + '</div>';
+}
+function addName() {
+  var n = $('nn').value.trim(); if (!n) return;
+  api('adminAddName', [n]).then(function (r) { D.names = r.names; render(); toast('足しました'); }).catch(function (e) { alert(e.message); });
+}
+function delName(i) {
+  var n = D.names[i]; if (!confirm('「' + n + '」を名前の一覧から消しますか？')) return;
+  api('adminDeleteName', [n]).then(function (r) { D.names = r.names; render(); toast('消しました'); }).catch(function (e) { alert(e.message); });
+}
+
+/* 設定 */
+function setView() {
+  return '<table><tbody>' +
+    '<tr><th>LINEの知らせ</th><td>LINE公式アカウント「車両管理」の友だち全員に届きます。<br><button class="btn b-soft" onclick="lineTest()" style="margin-top:6px">テストの知らせを送る</button></td></tr>' +
+    '<tr><th>知らせが届く時</th><td>・残りが規定数以下になった時（補充されるまで同じ品目は1回だけ）<br>・持っていく・補充の時に数えた数が記録と合わなかった時</td></tr>' +
+    '<tr><th>QRの画面</th><td>' + D.places.map(function (p) { var u = location.href.replace(/zaiko-admin\.html.*$/, '') + 'zaiko.html?p=' + p.id; return esc(p.name) + '：<a href="' + u + '" target="_blank">' + esc(u) + '</a>'; }).join('<br>') + '</td></tr>' +
+    '</tbody></table>';
+}
+function lineTest() {
+  api('adminLineTest').then(function (r) { toast(r.via === 'line' ? 'LINEに送りました' : r.via === 'mail' ? 'LINEで送れずメールで送りました' : '送れませんでした（鍵が未設定）'); }).catch(function (e) { alert(e.message); });
+}
+
+load();
+</script>
+</body>
+</html>
