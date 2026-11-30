@@ -138,6 +138,11 @@ input[type=number]{-moz-appearance:textfield}
 .units{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
 .units button{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;color:var(--sub);cursor:pointer}
 .units button.on{border-color:var(--blue);color:var(--blue);background:var(--blue-l)}
+.buy{background:#f8fafc;border-radius:14px;padding:4px 12px 12px;margin-top:14px}
+.buy label{margin-top:10px}
+.buy .units button{min-width:44px;font-family:Inter,"Noto Sans JP"}
+.buy .units button.auto{font-family:"Noto Sans JP"}
+.buy .step{margin-top:8px}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}
 @keyframes fd{from{opacity:0}}
 .menu a,.menu button{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;padding:14px 6px;font-size:16px;font-weight:700;color:var(--ink);text-decoration:none;cursor:pointer;border-bottom:1px solid var(--line)}
@@ -386,6 +391,7 @@ function stockList() {
     g.forEach(function (it) {
       var meta = [];
       meta.push(it.th === null ? '規定数 未設定' : '規定数 ' + it.th);
+      if (it.buy) meta.push('発注 ' + it.buy + it.unit);
       if (it.lastAt) meta.push(String(it.lastAt).replace(/^\d{4}\//, '') + (it.lastBy ? ' ' + it.lastBy : ''));
       h += '<button class="it ' + cls(it.status) + '" onclick="edit(\'' + it.id + '\')"><div class="nm"><b>' + esc(it.name) + '</b><small>' + esc(meta.join(' ・ ')) + '</small></div>' +
         '<div class="ct"><b>' + (it.count === null ? '―' : it.count) + '</b><u>' + esc(it.unit) + '</u>' +
@@ -412,23 +418,30 @@ function edit(id) {
     '<label>品名</label><input class="f" id="e_name" value="' + esc(it.name) + '" placeholder="例：ボールペン（黒）">' +
     '<label>置き場所</label><select class="f" id="e_place">' + D.places.map(function (p) { return '<option value="' + p.id + '"' + (p.id === it.place ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select>' +
     '<label>単位（数え方）</label><input class="f" id="e_unit" value="' + esc(it.unit) + '" placeholder="個・本・箱 など">' +
-    '<div class="units">' + UNITS.map(function (u) { return '<button type="button" class="' + (u === it.unit ? 'on' : '') + '" onclick="$(\'e_unit\').value=\'' + u + '\';unitOn()">' + u + '</button>'; }).join('') + '</div>' +
+    '<div class="units" id="unitChips">' + UNITS.map(function (u) { return '<button type="button" class="' + (u === it.unit ? 'on' : '') + '" onclick="$(\'e_unit\').value=\'' + u + '\';unitOn()">' + u + '</button>'; }).join('') + '</div>' +
     '<div class="row2" style="margin-top:2px"><div><label>規定数</label>' + stepper('e_th', it.th) + '</div><div><label>今の数</label>' + stepper('e_count', it.count) + '</div></div>' +
     '<div class="hint" style="margin-top:8px">規定数＝この数以下でLINEに知らせ。今の数を変えると「修正」として記録に残ります。</div>' +
+    '<div class="buy"><label>発注数（知らせに「何個たのむか」を書きます）</label>' +
+    '<div class="units" id="buyChips">' + BUYS.map(function (b) { return '<button type="button" class="' + (b ? '' : 'auto') + '" data-v="' + b + '" onclick="setBuy(\'' + b + '\')">' + (b || 'お任せ') + '</button>'; }).join('') + '</div>' +
+    stepper('e_buy', it.buy, 'お任せ') + '<div class="hint" style="margin-top:6px">お任せ＝発注する人が数を決めます。ほかの数は直接入れられます。</div></div>' +
     '<div class="acts"><button class="btn b-pri" id="e_save">保存する</button><button class="btn b-ghost" onclick="closeSheet()">やめる</button>' +
     (id ? '<button class="btn b-text" onclick="del(\'' + id + '\')">' + ic('trash') + 'この品目を削除する</button>' : '') + '</div>');
   $('e_unit').oninput = unitOn;
+  $('e_buy').oninput = buyOn; buyOn();
   if (!id) setTimeout(function () { $('e_name').focus(); }, 250);
   $('e_save').onclick = function () {
     var b = $('e_save');
-    var o = { id: id || '', place: $('e_place').value, name: $('e_name').value.trim(), unit: $('e_unit').value.trim(), count: $('e_count').value, th: $('e_th').value };
+    var o = { id: id || '', place: $('e_place').value, name: $('e_name').value.trim(), unit: $('e_unit').value.trim(), count: $('e_count').value, th: $('e_th').value, buy: $('e_buy').value };
     if (!o.name) { toast('品名を入れてください'); $('e_name').focus(); return; }
     b.disabled = true; b.textContent = '保存しています…';
     api('adminSaveItem', [o]).then(function () { closeSheet(); toast('保存しました'); load(); })
       .catch(function (e) { b.textContent = '保存する'; fail(e, b); });
   };
 }
-function unitOn() { var v = $('e_unit').value.trim(); document.querySelectorAll('.units button').forEach(function (b) { b.classList.toggle('on', b.textContent === v); }); }
+var BUYS = ['', 1, 2, 3, 5, 10, 20, 30, 50];
+function setBuy(v) { $('e_buy').value = v; buyOn(); }
+function buyOn() { var i = $('e_buy'); if (i.value === '0') i.value = ''; var v = i.value; document.querySelectorAll('#buyChips button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); }); }
+function unitOn() { var v = $('e_unit').value.trim(); document.querySelectorAll('#unitChips button').forEach(function (b) { b.classList.toggle('on', b.textContent === v); }); }
 function del(id) {
   var it = item(id);
   ask('「' + it.name + '」を削除しますか？', 'これまでの記録は残ります。QRの画面からも消えます。', '削除する', function () {

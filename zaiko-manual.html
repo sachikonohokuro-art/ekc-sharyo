@@ -116,42 +116,41 @@ th{background:#f8fafc;color:var(--navy);white-space:nowrap;width:30%}
     <div class="who">担当者用</div>
     <div class="co">e-KC group　在庫管理</div>
     <h1>管理ページの使い方</h1>
-    <p>パソコンで <b>sachikonohokuro-art.github.io/ekc-sharyo/zaiko-admin.html</b> を開きます。合言葉は車両管理と同じです。</p>
+    <p>スマホでもパソコンでも <b>sachikonohokuro-art.github.io/ekc-sharyo/zaiko-admin.html</b> を開きます。合言葉は車両管理と同じです。</p>
   </div>
   <div class="bd">
     <h2>最初に1回だけすること</h2>
     <div class="steps">
       <div class="st"><div class="n">1</div><div><b>棚卸しをして、今の数を入れる</b><small>「棚卸し」タブで場所を選び、数えた数を入れて「数えた数で保存する」。空欄の品目は変わりません。</small></div></div>
-      <div class="st"><div class="n">2</div><div><b>規定数を入れる</b><small>「在庫の一覧」の「直す」から。この数<b style="display:inline;font-size:12px">以下</b>になるとLINEで知らせます。空欄の品目は知らせません。</small></div></div>
-      <div class="st"><div class="n">3</div><div><b>単位と名前を見直す</b><small>単位（個・箱・袋など）は「直す」から。QRの画面で選ぶ名前は「名前」タブで足す・消すができます。</small></div></div>
-      <div class="st"><div class="n">4</div><div><b>QRを印刷して貼る</b><small>上の「QRを印刷」から。A4 1枚に4か所分。切り分けて、それぞれの棚に貼ります。</small></div></div>
+      <div class="st"><div class="n">2</div><div><b>規定数と発注数を入れる</b><small>「在庫」タブで品目のカードを押して入れます。規定数この数<b style="display:inline;font-size:12px">以下</b>になるとLINEで知らせます（空欄は知らせません）。発注数を選んでおくと、知らせに「何個たのむか」が書かれます（お任せも選べます）。</small></div></div>
+      <div class="st"><div class="n">3</div><div><b>単位と名前を見直す</b><small>単位（個・箱・袋など）はカードを押して直します。QRの画面で選ぶ名前は「名前」タブで足す・消すができます。</small></div></div>
+      <div class="st"><div class="n">4</div><div><b>QRを印刷して貼る</b><small>右上の「…」→「QRを印刷する」から。A4 1枚に4か所分。切り分けて、それぞれの棚に貼ります。</small></div></div>
     </div>
 
     <h2>タブでできること</h2>
     <table>
-      <tr><th>上の数字のカード</th><td>「残り少ない」「在庫なし」などを押すと、その品目だけ表示します。</td></tr>
-      <tr><th>在庫の一覧</th><td>全部の棚の今の数・規定数・状態。「直す」で品名・単位・数・規定数を変えられます（数を変えると「修正」として記録に残ります）。「＋品目を足す」で新しい品目。</td></tr>
+      <tr><th>在庫</th><td>全部の棚の今の数と状態。上の「残り少ない」などを押すとその品目だけに絞れます。カードを押すと品名・単位・数・規定数・発注数を直せます（数を変えると「修正」として記録に残ります）。「＋品目を足す」で新しい品目。</td></tr>
       <tr><th>棚卸し</th><td>棚ごとに、数えた数をまとめて入れます。少ない品目があれば、まとめて1通LINEで知らせます。</td></tr>
-      <tr><th>記録</th><td>いつ・だれが・何を・いくつ。数のずれは赤で出ます。取り消された記録は線で消して表示します。全部は「記録の表を開く」のスプレッドシートにあります。</td></tr>
+      <tr><th>記録</th><td>いつ・だれが・何を・いくつ。数のずれは赤で出ます。取り消された記録は線で消して表示します。全部は「…」→「記録の表」のスプレッドシートにあります。</td></tr>
       <tr><th>名前</th><td>QRの画面で選ぶ名前の一覧。足す・消す。</td></tr>
       <tr><th>設定</th><td>LINEのテスト送信。各棚のQRの画面のリンク。</td></tr>
     </table>
 
     <div class="two">
       <div class="box info"><b>LINEの知らせが来る時</b>
-        <ul><li>残りが規定数以下になった時（補充されて規定数を超えるまで、同じ品目は1回だけ）</li>
+        <ul><li>残りが規定数以下になった時（補充されて規定数を超えるまで、同じ品目は1回だけ）。発注数も書かれます。</li>
         <li>数え直しても数が合わず、数えた数を正しい数にした時</li></ul>
         <div style="margin-top:4px">届く先：LINE公式アカウント「車両管理」の友だち。</div></div>
       <div class="box ok"><b>あとから直したい時</b>
-        <ul><li>10分を過ぎた記録の間違いは、「在庫の一覧」の「直す」で正しい数にします。</li>
+        <ul><li>10分を過ぎた記録の間違いは、「在庫」でカードを押して正しい数にします。</li>
         <li>直した内容は「修正」として記録に残ります。</li></ul></div>
     </div>
 
     <h2>困った時</h2>
     <table>
       <tr><th>LINEが来ない</th><td>「設定」→「テストの知らせを送る」で確かめます。規定数が空欄だと知らせません。</td></tr>
-      <tr><th>合言葉を聞かれる</th><td>車両管理の管理ページと同じ合言葉を入れます。一度入れると、そのパソコンでは次から不要です。</td></tr>
-      <tr><th>品目をやめたい</th><td>「直す」→「削除」。これまでの記録は残ります。</td></tr>
+      <tr><th>合言葉を聞かれる</th><td>車両管理の管理ページと同じ合言葉を入れます。一度入れると、その端末では次から不要です。</td></tr>
+      <tr><th>品目をやめたい</th><td>カードを押して「この品目を削除する」。これまでの記録は残ります。</td></tr>
     </table>
   </div>
   <div class="ft"><span>e-KC group 在庫管理</span><span>2 / 2　担当者用</span></div>
