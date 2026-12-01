@@ -264,8 +264,8 @@ function oilInfo(c) {
   if (c.oilNext === '不明') return { t: '不明', cls: 'o-none' };
   if (!c.oilNext || !c.last) return { t: '未登録', cls: 'o-none' };
   const left = c.oilNext - c.last, prov = c.oilProv ? '（仮）' : '';
-  if (left <= 0) return { t: km(-left) + 'km 過ぎ' + prov, cls: 'o-ng', alert: true };
-  if (left <= D.warn) return { t: 'あと ' + km(left) + 'km' + prov, cls: 'o-warn', alert: true };
+  if (left < -1000) return { t: km(-left) + 'km 過ぎ' + prov, cls: 'o-ng', alert: true }; if (left <= 0) return { t: (left === 0 ? '交換時期です' : km(-left) + 'km 過ぎ') + prov, cls: 'o-warn', alert: true };
+  
   return { t: 'あと ' + km(left) + 'km' + prov, cls: '' };
 }
 function shakenInfo(c) {
