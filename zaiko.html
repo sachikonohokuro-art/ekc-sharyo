@@ -90,6 +90,12 @@ h2{font-size:21px;margin:4px 0 6px;font-weight:900}
 .countbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-family:Inter;font-weight:800;font-size:46px}
 .countbox input::placeholder{color:rgba(255,255,255,.25)}
 .countbox .u{font-size:18px;font-weight:700;opacity:.8}
+.countbox .calc{margin:6px 0 2px;font-size:15px;font-weight:700;color:#ffd98a}
+.countbox .calc b{font-family:Inter;font-size:20px}
+.now{display:flex;justify-content:space-between;align-items:center;background:var(--blue-l);border:1.5px solid #bcd0f7;border-radius:16px;padding:12px 16px;margin-bottom:14px}
+.now .k{font-size:14px;font-weight:700;color:var(--blue)}
+.now .v{font-family:Inter;font-weight:800;font-size:34px;line-height:1;color:var(--navy)}
+.now .v span{font-family:"Noto Sans JP",sans-serif;font-size:15px;font-weight:700;margin-left:3px;color:var(--sub)}
 input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
 /* people */
@@ -210,10 +216,19 @@ function go(id) { CUR = id; home(); }
 function pick(id) {
   S.id = id; var it = item(id);
   view(card(1, 'えらんだ品物', esc(it.name),
-    '<div class="target"><div><small>' + esc(place(it.place).name) + '</small>' + esc(it.name) + '</div><div class="num" style="font-size:20px">' + (it.count === null ? '―' : it.count + '<small style="font-size:13px;color:var(--sub)"> ' + esc(it.unit) + '</small>') + '</div></div>' +
+    '<div class="target"><div><small>' + esc(place(it.place).name) + '</small>' + esc(it.name) + '</div></div>' + nowBox(it) +
     '<div class="big2"><button class="choice ch-out" onclick="setType(\'out\')">' + IC.out + '持っていく<small>棚から取り出す</small></button>' +
     '<button class="choice ch-in" onclick="setType(\'in\')">' + IC.inn + '補充した<small>棚に入れた</small></button></div>' +
     '<button class="btn btn-ghost" onclick="home()" style="margin-top:8px">← 一覧に戻る</button>'));
+}
+/* 「いま帳簿では○個」の大きい表示と、「○−○＝○個のはず」の計算 */
+function nowBox(it) {
+  return '<div class="now"><div class="k">いま帳簿では</div><div class="v num">' +
+    (it.count === null ? '―' : it.count + '<span>' + esc(it.unit) + '</span>') + '</div></div>';
+}
+function expectOf(it, out) {
+  if (it.count === null) return null;
+  return out ? it.count - S.qty : it.count + S.qty;
 }
 function card(n, eyebrow, title, body) {
   return '<div class="card">' + steps(n, 4) + '<div class="eyebrow">' + eyebrow + '</div><h2>' + title + '</h2>' + body + '</div>';
@@ -224,7 +239,7 @@ function setType(t) { S.type = t; S.qty = 1; qty(); }
 function qty() {
   var it = item(S.id), out = S.type === 'out';
   view(card(2, out ? '持っていく' : '補充した', (out ? 'いくつ持っていきますか？' : 'いくつ補充しましたか？'),
-    '<p class="lead">' + esc(it.name) + '（単位：' + esc(it.unit) + '）</p>' +
+    '<p class="lead">' + esc(it.name) + '（単位：' + esc(it.unit) + '）</p>' + nowBox(it) +
     '<div class="stepper"><button onclick="bump(-1)">−</button><div class="box"><input id="q" class="num" type="number" inputmode="numeric" min="1" value="' + S.qty + '"><div class="u">' + esc(it.unit) + '</div></div><button onclick="bump(1)">＋</button></div>' +
     '<div class="stack"><button class="btn btn-primary" onclick="qtyNext()">次へ</button><button class="btn btn-ghost" onclick="pick(S.id)">← 戻る</button></div>'));
 }
@@ -260,8 +275,15 @@ function countStep(again) {
   if (again) {
     body += '<div class="note warn">' + IC.alert + '<div><b>数が合いません。</b><br>入れた数が、これまでの記録から計算した数と違います。お手数ですが、もう一度棚の数を数えてください。</div></div>';
   }
-  body += '<p class="lead">' + (out ? '持っていったあと、棚に<b>残っている</b>' : '補充したあと、棚に<b>ある</b>') + '「' + esc(it.name) + '」を全部数えて入れてください。</p>' +
-    '<div class="countbox"><div class="k">棚にある数</div><div class="row"><input id="c" class="num" type="number" inputmode="numeric" min="0" placeholder="0"><span class="u">' + esc(it.unit) + '</span></div></div>' +
+  var exp = expectOf(it, out), calc = '';
+  if (exp !== null) {
+    calc = exp < 0
+      ? '<div class="calc">帳簿の数（' + it.count + esc(it.unit) + '）より多く持っていくことになります。数えて確かめてね</div>'
+      : '<div class="calc">帳簿 ' + it.count + (out ? ' − ' : ' ＋ ') + S.qty + ' ＝ <b class="num">' + exp + '</b> ' + esc(it.unit) + 'のはず</div>';
+  }
+  body += nowBox(it) +
+    '<p class="lead">' + (out ? '持っていったあと、棚に<b>残っている</b>' : '補充したあと、棚に<b>ある</b>') + '「' + esc(it.name) + '」を全部数えて入れてください。</p>' +
+    '<div class="countbox"><div class="k">棚を数えた数を入れてね</div>' + calc + '<div class="row"><input id="c" class="num" type="number" inputmode="numeric" min="0" placeholder="0"><span class="u">' + esc(it.unit) + '</span></div></div>' +
     '<div class="target" style="font-weight:500;font-size:14px"><div>' + (out ? '持っていく' : '補充した') + '</div><div><b class="num">' + S.qty + '</b> ' + esc(it.unit) + '　/　' + esc(S.name) + '</div></div>' +
     '<div class="stack"><button class="btn ' + (out ? 'btn-primary' : 'btn-ok') + '" onclick="send()">記録する</button><button class="btn btn-ghost" onclick="who()">← 戻る</button></div>';
   view(card(4, again ? 'もう一度' : '数をたしかめる', again ? 'もう一度、数えてください' : '棚の数を数えてください', body));
