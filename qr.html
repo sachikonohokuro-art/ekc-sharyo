@@ -50,9 +50,45 @@
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbx_LoK0R7JQwjlY-69BImwaYu-SxX2KcpFEmARzuqao_hDmT0Our6Ytnq3Dcd7ROiUu/exec';
 var BASE = location.href.replace(/qr\.html.*$/, '');
-fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiCars', args: [] }) })
+/* ---------- 合言葉（2026-12-06）：最初の1回だけ入れる。スマホが覚えるので、次からは入れなくてよい ---------- */
+var MEMBER_KEY = 'ekc_member_t';
+var MEMBER_WAIT = null;
+function memberT() { try { return localStorage.getItem(MEMBER_KEY) || ''; } catch (e) { return ''; } }
+function askMember(msg) {
+  if (MEMBER_WAIT && !msg) return MEMBER_WAIT;
+  MEMBER_WAIT = new Promise(function (resolve) {
+    var box = document.getElementById('memberBox');
+    if (!box) { box = document.createElement('div'); box.id = 'memberBox'; document.body.appendChild(box); }
+    box.innerHTML = '<div style="position:fixed;inset:0;background:rgba(11,31,58,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px">' +
+      '<div style="background:#fff;color:#0b1f3a;border-radius:16px;padding:22px 20px;max-width:360px;width:100%;font-size:16px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.25)">' +
+      '<div style="font-size:19px;font-weight:700">合言葉を入れてください</div>' +
+      '<div style="margin:6px 0 12px;color:#445">最初の1回だけです。次からは入れなくて大丈夫です。合言葉は管理の担当者に聞いてください。</div>' +
+      (msg ? '<div style="color:#c62828;font-weight:700;margin:0 0 10px">' + msg + '</div>' : '') +
+      '<input id="memberIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたの数字" style="width:100%;box-sizing:border-box;font-size:26px;letter-spacing:6px;text-align:center;padding:12px;border:2px solid #9aa7b8;border-radius:12px">' +
+      '<button id="memberGo" type="button" style="margin-top:14px;width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#1d4ed8;color:#fff">決定</button></div></div>';
+    var go = function () {
+      var v = (document.getElementById('memberIn').value || '').trim();
+      if (!v) return;
+      document.getElementById('memberGo').disabled = true;
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiLogin', args: [v] }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var d = j && j.data;
+          if (j && j.ok && d && d.ok && d.t) { try { localStorage.setItem(MEMBER_KEY, d.t); } catch (e) {} box.innerHTML = ''; MEMBER_WAIT = null; resolve(); }
+          else { MEMBER_WAIT = null; askMember((d && d.msg) || (j && j.msg) || '合言葉が違います').then(resolve); }
+        }, function () { MEMBER_WAIT = null; askMember('送れませんでした。電波の良い場所で、もう一度お試しください').then(resolve); });
+    };
+    document.getElementById('memberGo').onclick = go;
+    document.getElementById('memberIn').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    setTimeout(function () { try { document.getElementById('memberIn').focus(); } catch (e) {} }, 60);
+  });
+  return MEMBER_WAIT;
+}
+function loadCars() {
+fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiCars', args: [], t: memberT() }) })
   .then(function (r) { return r.json(); })
   .then(function (j) {
+    if (j && j.auth === false) { try { localStorage.removeItem(MEMBER_KEY); } catch (e) {} askMember('').then(loadCars); return; }
     var sh = document.getElementById('sheet'); sh.innerHTML = '';
     j.data.forEach(function (c) {
       var d = document.createElement('div'); d.className = 'card';
@@ -61,6 +97,8 @@ fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-
       new QRCode(document.getElementById('q' + c.id), { text: BASE + '?car=' + c.id, width: 400, height: 400, correctLevel: QRCode.CorrectLevel.M });
     });
   });
+}
+loadCars();
 </script>
 </body>
 </html>
