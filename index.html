@@ -609,7 +609,7 @@ function fuelOnly() {
 }
 function fuelBad(v) {
   var n = Number(v);
-  if (v !== '' && v != null && n > 150) { window.alert('給油量が ' + v + ' L になっています。\nメーターの数字を入れていませんか？ 給油した量（L）を入れ直してください。分からなければ空欄でOKです。'); return true; }
+  if (v !== '' && v != null && n > 300) { window.alert('給油量が ' + v + ' L になっています。\nメーターの数字を入れていませんか？ 給油した量（L）を入れ直してください。分からなければ空欄でOKです。'); return true; }
   return false;
 }
 function fuelSend(tire) {
