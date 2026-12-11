@@ -121,7 +121,12 @@ label{font-size:12px;font-weight:700;color:var(--sub);display:block;margin-botto
 .dlg .in{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%;box-shadow:var(--sh)}
 .dlg h4{margin:0 0 8px;font-size:18px}.dlg p{margin:0;color:var(--sub)}
 .big{position:fixed;inset:0;display:none;place-items:center;background:rgba(0,0,0,.85);z-index:50;padding:20px}
-.big.on{display:grid}.big img{max-width:100%;max-height:90vh;border-radius:12px}
+.big.on{display:grid}.big img{max-width:100%;max-height:90vh;border-radius:12px;transform-origin:center;cursor:zoom-in;user-select:none;-webkit-user-drag:none}
+.big img.zm{cursor:grab}.big img.drag{cursor:grabbing}
+.bigbar{position:fixed;top:14px;right:14px;display:flex;gap:8px;z-index:51}
+.bigbar button{border:0;border-radius:12px;background:#fff;color:#0b2a4a;font-size:20px;font-weight:800;min-width:48px;height:48px;padding:0 16px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.bigbar .bx{background:#d93025;color:#fff;font-size:18px}
+.bighint{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);color:#fff;background:rgba(0,0,0,.55);padding:6px 14px;border-radius:10px;font-size:13px;z-index:51;white-space:nowrap}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;z-index:60;display:none}
 .login{max-width:420px;margin:-30px auto 0;background:#fff;border-radius:20px;box-shadow:var(--sh);padding:28px}
 .login h2{margin:0 0 6px}.login p{color:var(--sub);margin:0 0 16px}
@@ -211,7 +216,7 @@ table.ct{display:none}
 
 <div id="dw"><div class="shade" id="shade"></div><aside class="drawer" id="drawer"></aside></div>
 <div class="dlg" id="dlg"><div class="in"><h4 id="dlgT"></h4><p id="dlgB"></p><div class="acts" style="justify-content:flex-end"><button class="btn b-ghost" id="dlgNo">キャンセル</button><button class="btn b-ng" id="dlgYes">削除する</button></div></div></div>
-<div class="big" id="big"><img id="bigImg" alt="写真"></div>
+<div class="big" id="big"><div class="bigbar"><button id="bigIn" title="拡大">＋</button><button id="bigOut" title="縮小">－</button><button id="bigReset" title="元の大きさ">元の大きさ</button><button class="bx" id="bigX">✕ 閉じる</button></div><img id="bigImg" alt="写真"><div class="bighint">ホイールで拡大・縮小／拡大したらドラッグで動かせます／Escで閉じる</div></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -236,7 +241,23 @@ function ask(title, body, yes) {
   $('dlgYes').onclick = () => { $('dlg').classList.remove('on'); yes(); };
 }
 $('dlgNo').onclick = () => $('dlg').classList.remove('on');
-$('big').onclick = () => $('big').classList.remove('on');
+/* 写真の拡大表示：閉じる・拡大・縮小・ドラッグ移動 */
+let bz = 1, bx = 0, by = 0;
+function bigApply() { const im = $('bigImg'); im.style.transform = 'translate(' + bx + 'px,' + by + 'px) scale(' + bz + ')'; im.classList.toggle('zm', bz > 1); }
+function bigZoom(f) { bz = Math.min(8, Math.max(1, bz * f)); if (bz === 1) { bx = 0; by = 0; } bigApply(); }
+function bigClose() { $('big').classList.remove('on'); bz = 1; bx = 0; by = 0; bigApply(); }
+$('bigX').onclick = e => { e.stopPropagation(); bigClose(); };
+$('bigIn').onclick = e => { e.stopPropagation(); bigZoom(1.5); };
+$('bigOut').onclick = e => { e.stopPropagation(); bigZoom(1 / 1.5); };
+$('bigReset').onclick = e => { e.stopPropagation(); bz = 1; bx = 0; by = 0; bigApply(); };
+$('big').onclick = e => { if (e.target === $('big')) bigClose(); };
+$('big').addEventListener('wheel', e => { e.preventDefault(); bigZoom(e.deltaY < 0 ? 1.2 : 1 / 1.2); }, { passive: false });
+$('bigImg').ondblclick = () => { if (bz > 1) { bz = 1; bx = 0; by = 0; } else bz = 2.5; bigApply(); };
+$('bigImg').onclick = e => { e.stopPropagation(); if (bz === 1) bigZoom(2.5); };
+let bdrag = null;
+$('bigImg').onmousedown = e => { if (bz > 1) { bdrag = { x: e.clientX - bx, y: e.clientY - by }; $('bigImg').classList.add('drag'); e.preventDefault(); } };
+window.addEventListener('mousemove', e => { if (bdrag) { bx = e.clientX - bdrag.x; by = e.clientY - bdrag.y; bigApply(); } });
+window.addEventListener('mouseup', () => { bdrag = null; $('bigImg').classList.remove('drag'); });
 
 /* ---------- ログイン ---------- */
 function login(msg) {
@@ -357,7 +378,7 @@ function carsView() {
 function closeDrawer() { const w = document.getElementById('dw'); if (!w.classList.contains('open')) return; w.classList.remove('open'); if (history.state && history.state.dw) history.back(); }
 window.addEventListener('popstate', () => document.getElementById('dw').classList.remove('open'));
 $('shade').onclick = closeDrawer;
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $('big').classList.remove('on'); $('dlg').classList.remove('on'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); bigClose(); $('dlg').classList.remove('on'); } });
 
 function openCar(id) {
   const c = id ? D.cars.filter(x => x.id === id)[0] : { id: '', name: '', plate: '', status: '空き', oilNext: '', last: 0, shaken: '' };
@@ -450,7 +471,7 @@ function photoBtns(ids) { return ids && ids.length ? '<div class="ph">' + ids.ma
 function bindPhotos(root) {
   root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
     const id = b.dataset.p;
-    const show = src => { b.innerHTML = '<img src="' + src + '" alt="写真">'; b.onclick = () => { $('bigImg').src = src; $('big').classList.add('on'); }; };
+    const show = src => { b.innerHTML = '<img src="' + src + '" alt="写真">'; b.onclick = () => { bz = 1; bx = 0; by = 0; bigApply(); $('bigImg').src = src; $('big').classList.add('on'); }; };
     if (photoCache[id]) { show(photoCache[id]); return; }
     b.textContent = '読み込み中…';
     api('adminPhoto', [id]).then(src => { photoCache[id] = src; show(src); }).catch(() => { b.textContent = '開けません'; });
