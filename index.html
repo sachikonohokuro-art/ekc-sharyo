@@ -607,13 +607,20 @@ function fuelOnly() {
   } else h += '<button class="btn btn-primary" onclick="fuelSend(\'\')">記録する</button>';
   view(h + '<button class="btn btn-ghost" onclick="home()">やめる</button></div>');
 }
+function fuelBad(v) {
+  var n = Number(v);
+  if (v !== '' && v != null && n > 150) { window.alert('給油量が ' + v + ' L になっています。\nメーターの数字を入れていませんか？ 給油した量（L）を入れ直してください。分からなければ空欄でOKです。'); return true; }
+  return false;
+}
 function fuelSend(tire) {
   var l = $('fuelL').value;
+  if (fuelBad(l)) return;
   run('apiFuel', [{ carId: D.car.id, name: S.name, fuelL: l, tire: tire || '' }], '給油を記録中…').then(function () {
     finish('給油を記録しました', 'ありがとうございます。', [['運転者', S.name], ['給油量', l ? l + ' L' : '未入力']], '');
   });
 }
 function alightSend() {
+  if (fuelBad(S.fuelL)) { S.fuelL = ''; var fi = $('fuelL'); if (fi) { fi.value = ''; fi.focus(); } return; }
   var dlist = (S.dmg || []).map(function (d, i) { return { label: '異常' + (i + 1), data: d }; });
   upload(dlist).then(function (ids) {
     return run('apiAlight', [{ carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: ids, fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '' }]);
