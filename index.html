@@ -133,6 +133,10 @@ textarea.field{min-height:84px;resize:vertical}
 .zoom.on{display:flex}
 .zoom img{width:100%;max-height:82vh;object-fit:contain;border-radius:10px;background:#000}
 .zoom .zt{color:#fff;font-size:14px;margin-top:12px;opacity:.85;font-weight:700}
+.zoom img{touch-action:none;user-select:none;-webkit-user-drag:none;cursor:zoom-in}
+.zoom .zbar{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:61}
+.zoom .zbar button{border:0;border-radius:12px;background:#fff;color:#0b2a4a;font-size:20px;font-weight:800;min-width:48px;height:48px;padding:0 14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.zoom .zbar .zx{background:#d93025;color:#fff;font-size:17px}
 </style>
 </head>
 <body>
@@ -320,18 +324,48 @@ function boardCompare() {
     view(h);
   });
 }
+var Z = { z: 1, x: 0, y: 0 };
+function zApply() { var im = $('zoom').querySelector('img'); im.style.transform = 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.z + ')'; }
+function zSet(z) { Z.z = Math.min(8, Math.max(1, z)); if (Z.z === 1) { Z.x = 0; Z.y = 0; } zApply(); }
+function zClose() { $('zoom').classList.remove('on'); Z.z = 1; Z.x = 0; Z.y = 0; zApply(); }
 function zoomPhoto(el) {
   var img = el.querySelector('img'), tag = el.querySelector('.tag');
   if (!img) return;
   var o = $('zoom');
   if (!o) {
     o = document.createElement('div'); o.id = 'zoom'; o.className = 'zoom';
-    o.onclick = function () { o.classList.remove('on'); };
-    o.innerHTML = '<img alt=""><div class="zt"></div>';
+    o.innerHTML = '<div class="zbar"><button type="button" id="zIn">＋</button><button type="button" id="zOut">－</button><button type="button" class="zx" id="zX">✕ 閉じる</button></div><img alt=""><div class="zt"></div>';
     document.body.appendChild(o);
+    var im = o.querySelector('img');
+    o.onclick = function (e) { if (e.target === o) zClose(); };
+    $('zX').onclick = function (e) { e.stopPropagation(); zClose(); };
+    $('zIn').onclick = function (e) { e.stopPropagation(); zSet(Z.z * 1.5); };
+    $('zOut').onclick = function (e) { e.stopPropagation(); zSet(Z.z / 1.5); };
+    o.addEventListener('wheel', function (e) { e.preventDefault(); zSet(Z.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
+    im.onclick = function (e) { e.stopPropagation(); if (!Z.moved && Z.z === 1) zSet(2.5); Z.moved = false; };
+    im.ondblclick = function () { zSet(Z.z > 1 ? 1 : 2.5); };
+    var g = null;
+    function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+    im.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) g = { d: dist(e.touches), z: Z.z };
+      else if (e.touches.length === 1 && Z.z > 1) g = { sx: e.touches[0].clientX - Z.x, sy: e.touches[0].clientY - Z.y };
+    }, { passive: true });
+    im.addEventListener('touchmove', function (e) {
+      if (!g) return;
+      e.preventDefault(); Z.moved = true;
+      if (e.touches.length === 2 && g.d) zSet(g.z * dist(e.touches) / g.d);
+      else if (e.touches.length === 1 && g.sx !== undefined) { Z.x = e.touches[0].clientX - g.sx; Z.y = e.touches[0].clientY - g.sy; zApply(); }
+    }, { passive: false });
+    im.addEventListener('touchend', function () { g = null; }, { passive: true });
+    var md = null;
+    im.addEventListener('mousedown', function (e) { if (Z.z > 1) { md = { x: e.clientX - Z.x, y: e.clientY - Z.y }; e.preventDefault(); } });
+    window.addEventListener('mousemove', function (e) { if (md) { Z.moved = true; Z.x = e.clientX - md.x; Z.y = e.clientY - md.y; zApply(); } });
+    window.addEventListener('mouseup', function () { md = null; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && o.classList.contains('on')) zClose(); });
   }
+  Z.z = 1; Z.x = 0; Z.y = 0; Z.moved = false; zApply();
   o.querySelector('img').src = img.src;
-  o.querySelector('.zt').textContent = (tag ? tag.textContent : '') + '（タップで閉じる）';
+  o.querySelector('.zt').textContent = (tag ? tag.textContent : '') + '（拡大：＋－ボタン／2本指／ホイール　閉じる：右上の赤いボタン）';
   o.classList.add('on');
 }
 function damageForm() {
