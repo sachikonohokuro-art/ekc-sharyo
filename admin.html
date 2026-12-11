@@ -401,6 +401,7 @@ function openCar(id) {
       '<div style="grid-column:1/-1"><label for="i_memo2">台帳メモ</label><textarea class="f" id="i_memo2" rows="2" style="resize:vertical;min-height:60px">' + esc(f.memo2 || '') + '</textarea><div class="hint">リースの契約・税金・連絡先など。修理から戻っても消えません</div></div>'; }
   h += '</div><div class="acts"><button class="btn b-pri" id="save">' + (id ? '保存する' : '車を追加') + '</button>' + (id ? '<span style="flex:1"></span><button class="btn b-ng" id="del">この車を削除</button>' : '') + '</div></div>';
   if (id) h += '<div class="box"><div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><h4 style="margin:0">整備・手続きの記録</h4><span style="flex:1"></span><button class="btn b-soft" id="mAddCar">＋ 予定・記録を追加</button></div><div id="mCar" class="loading" style="padding:12px">読み込み中…</div></div>';
+  if (id) h += '<div class="box"><h4>今ある傷（傷の台帳）</h4><div class="hint" style="margin:-4px 0 8px">運転する人・事務の人がドライバー画面の「傷を記録する」から登録した傷です。新しい順。</div><div id="scrCar" class="loading" style="padding:12px">読み込み中…</div></div>';
   if (id) h += '<div class="box"><h4>これまでの記録</h4><div id="logs" class="loading" style="padding:20px">読み込み中…</div></div>';
   h += '<button class="btn b-soft" id="dback2" style="width:100%;justify-content:center;padding:12px">← 一覧に戻る</button></div>';
   $('drawer').innerHTML = h; wdFill($('drawer'));
@@ -416,6 +417,7 @@ function openCar(id) {
   };
   if (!id) { $('fName').focus(); return; }
   $('mAddCar').onclick = () => openMnt(null, { carId: id });
+  loadScr(id);
   loadMnt().then(() => {
     const l = M.list.filter(o => o.carId === id);
     $('mCar').className = '';
@@ -467,6 +469,18 @@ function openCar(id) {
 }
 
 /* ---------- 写真 ---------- */
+function loadScr(id) {
+  api('adminScratch', [id]).then(list => {
+    const el = $('scrCar'); if (!el) return;
+    el.className = '';
+    if (!list.length) { el.innerHTML = '<div class="empty" style="padding:12px">まだ登録された傷はありません</div>'; return; }
+    el.innerHTML = list.map(o => '<div class="mrec"><div class="t num">' + esc(o.at) + '</div><div style="flex:1"><b>' + esc(o.place || '場所なし') + '</b>　<span class="hint">' + esc(o.by) + ' さんが登録</span>' + (o.note ? '<div>' + esc(o.note) + '</div>' : '') + photoBtns(o.photos) + '</div><button class="btn b-ghost" data-srow="' + o.row + '">消す</button></div>').join('');
+    bindPhotos(el);
+    el.querySelectorAll('[data-srow]').forEach(b => b.onclick = () => ask('この傷の登録を消しますか？', '一覧から見えなくなります（写真はドライブに残ります）。', () => {
+      api('adminScratchDelete', [Number(b.dataset.srow)]).then(() => { toast('消しました'); loadScr(id); }).catch(e => toast(e.message));
+    }));
+  }).catch(e => { const el = $('scrCar'); if (el) { el.className = ''; el.textContent = '読み込めませんでした：' + e.message; } });
+}
 function photoBtns(ids) { return ids && ids.length ? '<div class="ph">' + ids.map((p, i) => '<button data-p="' + esc(p) + '">写真' + (i + 1) + '<br>を見る</button>').join('') + '</div>' : ''; }
 function bindPhotos(root) {
   root.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {

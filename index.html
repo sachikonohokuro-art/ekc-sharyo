@@ -129,6 +129,14 @@ textarea.field{min-height:84px;resize:vertical}
 .foot{text-align:center;font-size:11px;color:#94a3b8;margin-top:18px;letter-spacing:.06em}
 .list .opt{margin-bottom:8px}
 .ref{cursor:zoom-in}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.pchip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}
+.pchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.scr{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:#fff}
+.scr .h{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
+.scr .h b{font-size:15px}
+.scr .h span{color:var(--sub)}
+.scr .ref .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:12px}
 .zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:14px}
 .zoom.on{display:flex}
 .zoom img{width:100%;max-height:82vh;object-fit:contain;border-radius:10px;background:#000}
@@ -267,6 +275,7 @@ function home() {
   h += '</div></div><div class="stack">';
   if (!c.tireDone) h += '<div class="note err" style="display:block;margin:0 0 10px;font-weight:700;line-height:1.6;border:2px solid var(--ng)">⚠ 今月まだ空気圧を見ていません。ガソリンを入れる時に、空気圧も一緒に見てください。</div>';
   h += '<button class="btn btn-soft" onclick="askName(\'fuel\')">' + IC.fuel + '給油を記録する</button>';
+  h += '<button class="btn btn-soft" onclick="askName(\'scratch\')">' + IC.dent.replace('<svg', '<svg width="18" height="18"') + '傷を記録する</button>';
 
   if (c.status === '使用中') {
     var me = loadName();
@@ -292,7 +301,7 @@ function askName(mode) {
   S.mode = mode;
   var me = loadName();
   var warn = (mode === 'fuel' && !D.car.tireDone) ? '<div class="note err" style="display:block;font-weight:700;line-height:1.6;border:2px solid var(--ng);margin:0 0 12px"><div style="font-size:19px;margin-bottom:6px">⚠ ガソリンを入れる時に、空気圧も見てください</div>今月まだ、この車のタイヤの空気圧を見ていません。スタンドで給油する時に、タイヤの空気圧を確かめてから給油してください。</div>' : '';
-  var h = '<div class="card">' + steps(1, mode === 'return' ? 3 : mode === 'fuel' ? 2 : 4) + warn + '<div class="eyebrow">STEP 1</div><h2>' + (mode === 'return' ? '担当者を選択' : mode === 'fuel' ? '給油した人を選択' : '運転者を選択') + '</h2><p class="lead">次回からは自動で表示されます。</p>';
+  var h = '<div class="card">' + steps(1, mode === 'return' ? 3 : mode === 'fuel' ? 2 : mode === 'scratch' ? 3 : 4) + warn + '<div class="eyebrow">STEP 1</div><h2>' + (mode === 'return' ? '担当者を選択' : mode === 'fuel' ? '給油した人を選択' : mode === 'scratch' ? '記録する人を選択' : '運転者を選択') + '</h2><p class="lead">次回からは自動で表示されます。</p>';
   if (me && D.people.indexOf(me) >= 0) h += '<button class="me" onclick="pickName(\'' + esc(me) + '\')">' + av(me) + '<div><small>前回の運転者</small><b>' + esc(me) + '</b></div></button><div class="sec">ほかの人</div>';
   h += '<div class="people">';
   D.people.forEach(function (n) { h += '<button class="person" onclick="pickName(\'' + esc(n) + '\')">' + av(n) + esc(n) + '</button>'; });
@@ -308,6 +317,7 @@ function pickName(n) {
   S.name = n; saveName(n);
   if (S.mode === 'return') { S.photos = {}; photos4(2, 3, '整備後の車両を撮影', returnMeter); return; }
   if (S.mode === 'fuel') { fuelOnly(); return; }
+  if (S.mode === 'scratch') { scrList(); return; }
   boardCompare();
 }
 
@@ -429,6 +439,72 @@ function upload(list) {
     return api('apiUploadPhoto', [D.car.id, list[i].label, list[i].data]).then(function (id) { ids.push(id); i++; return one(); });
   }
   return one().catch(function (e) { busy(false); fail('写真を送信できませんでした：' + (e.message || e)); throw e; });
+}
+
+
+/* ---------- 今ある傷の台帳（2026-12-11） ---------- */
+var SCR_PLACES = ['前', '後ろ', '右', '左', '上・その他'];
+function scrList() {
+  S.scrPlace = ''; S.scrPhoto = S.scrPhoto || {};
+  run('apiScratchList', [D.car.id], '登録済みの傷を読み込み中…').then(function (list) { S.scrItems = list; scrRender(); });
+}
+function scrRender() {
+  var list = S.scrItems.filter(function (o) { return !S.scrPlace || o.place === S.scrPlace; });
+  var h = '<div class="card">' + steps(2, 3) + '<div class="eyebrow">STEP 2 ・ 傷の確認</div><h2>この傷、前からありましたか？</h2><p class="lead">この車で登録済みの傷です。同じ傷があれば登録は不要です。写真をタップすると大きく見られます。</p>';
+  h += '<button class="btn btn-primary" onclick="scrForm()">' + IC.cam + 'この中にない → 新しく登録する</button>';
+  h += '<div class="sec">場所で絞り込む</div><div class="pchips"><button class="pchip' + (!S.scrPlace ? ' on' : '') + '" onclick="S.scrPlace=\'\';scrRender()">すべて（' + S.scrItems.length + '）</button>';
+  SCR_PLACES.forEach(function (p) {
+    var n = S.scrItems.filter(function (o) { return o.place === p; }).length;
+    h += '<button class="pchip' + (S.scrPlace === p ? ' on' : '') + '" onclick="S.scrPlace=\'' + p + '\';scrRender()">' + p + '（' + n + '）</button>';
+  });
+  h += '</div>';
+  if (!list.length) h += '<div class="note info">' + (S.scrItems.length ? 'この場所に登録された傷はありません。' : 'この車には、まだ傷が登録されていません。') + '</div>';
+  list.forEach(function (o) {
+    h += '<div class="scr"><div class="h"><b>' + esc(o.place || '場所なし') + '</b><span>' + esc(o.at) + '・' + esc(o.by) + ' さん</span></div>' + (o.note ? '<div style="font-size:14px;margin:-2px 0 8px">' + esc(o.note) + '</div>' : '') + '<div class="grid2">';
+    o.photos.forEach(function (id, i) { h += '<div class="ref" data-sid="' + esc(id) + '" onclick="zoomPhoto(this)"><span class="wait">読み込み中…</span><span class="tag">' + esc((o.place || '') + ' ' + o.at) + '</span></div>'; });
+    h += '</div></div>';
+  });
+  view(h + '<button class="btn btn-ghost" style="margin-top:8px" onclick="home()">戻る</button></div>');
+  scrLoadPhotos();
+}
+function scrLoadPhotos() {
+  var els = [].slice.call(document.querySelectorAll('[data-sid]'));
+  function put(el, d) { var w = el.querySelector('.wait'); if (w) w.remove(); if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', '<img src="' + d + '">'); }
+  function next() {
+    var el = els.shift(); if (!el) return;
+    var id = el.dataset.sid;
+    if (S.scrPhoto[id]) { put(el, S.scrPhoto[id]); next(); return; }
+    api('apiScratchPhoto', [id]).then(function (d) { S.scrPhoto[id] = d; if (document.body.contains(el)) put(el, d); next(); }, function () { var w = el.querySelector('.wait'); if (w) w.textContent = '開けません'; next(); });
+  }
+  next();
+}
+function scrForm() {
+  S.scr = []; S.scrNewPlace = S.scrPlace || '';
+  var h = '<div class="card">' + steps(3, 3) + '<div class="eyebrow" style="color:var(--ng)">新しい傷の登録</div><h2>傷を撮影して登録</h2><p class="lead">1枚目は少し離れて「どこの傷か」分かるように、2枚目は近くで。光が反射する時は、斜めから撮ると写りやすくなります。</p>';
+  h += '<div class="sec">場所</div><div class="pchips" id="scrPl"></div>';
+  h += '<div class="grid2" id="scrSlots"></div><div class="sec">ひとこと（なくても可）</div><textarea class="field" id="scrNote" placeholder="例）右前ドアの下に細い線のこすり傷"></textarea>';
+  h += '<button class="btn btn-primary" style="margin-top:14px" id="scrSend" disabled onclick="scrSend()">この傷を登録する</button>';
+  view(h + '<button class="btn btn-ghost" style="margin-top:8px" onclick="scrRender()">一覧に戻る</button></div>');
+  scrFormRender();
+}
+function scrFormRender() {
+  $('scrPl').innerHTML = SCR_PLACES.map(function (p) { return '<button class="pchip' + (S.scrNewPlace === p ? ' on' : '') + '" onclick="S.scrNewPlace=\'' + p + '\';scrFormRender()">' + p + '</button>'; }).join('');
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var d = S.scr[i], lab = i === 0 ? '離れて' : i === 1 ? '近くで' : '3枚目';
+    h += '<label class="shot' + (d ? ' done' : '') + '">' + (d ? '<img src="' + d + '"><span class="ok">' + IC.ok + '</span>' : IC.dent.replace('<svg', '<svg class="sil" style="width:40%"')) + '<span class="tag">' + lab + '</span>' + (d ? '' : '<span class="cam">' + IC.cam + '</span>') + '<input type="file" accept="image/*" capture="environment" onchange="scrTake(this,' + i + ')"></label>';
+  }
+  $('scrSlots').innerHTML = h;
+  $('scrSend').disabled = !S.scr.length || !S.scrNewPlace;
+}
+function scrTake(inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.scr[i] = d; S.scr = S.scr.filter(Boolean); scrFormRender(); }); }
+function scrSend() {
+  var note = $('scrNote').value;
+  upload(S.scr.map(function (d, i) { return { label: '傷' + (i + 1), data: d }; })).then(function (ids) {
+    return run('apiScratchAdd', [{ carId: D.car.id, name: S.name, place: S.scrNewPlace, note: note, photos: ids }], '登録中…');
+  }).then(function () {
+    finish('傷を登録しました', '次からは「傷を記録する」の一覧で、この傷を確認できます。', [['登録した人', S.name], ['場所', S.scrNewPlace], ['写真', S.scr.length + '枚']], '');
+  });
 }
 
 /* ---------- メーター ---------- */
