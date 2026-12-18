@@ -563,7 +563,34 @@ function boardSend() {
 }
 
 /* ---------- 帰着 ---------- */
-function alightMeter() { meterForm(1, 3, '帰着時のメーター', alightIssue); }
+function alightMeter() {
+  S.endAt = '';
+  var st = D.car.sinceIso ? new Date(D.car.sinceIso) : null, now = new Date();
+  var otherDay = st && st.toDateString() !== now.toDateString();
+  if (st && (otherDay || now.getHours() >= 18 || now - st >= 9 * 3600000)) endTimeForm(st, now);
+  else meterForm(1, 3, '帰着時のメーター', alightIssue);
+}
+/* ---------- 直帰・入れ忘れ：実際に降りた時刻（2026-12-18） ---------- */
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function hm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function endTimeForm(st, now) {
+  var def = st.toDateString() !== now.toDateString() ? new Date(st.getFullYear(), st.getMonth(), st.getDate(), 18, 0) : now;
+  if (def <= st) def = now;
+  var h = '<div class="card"><div class="eyebrow">帰着の時刻</div><h2>車を降りたのはいつですか？</h2><p class="lead">' + esc(D.car.since) + ' に出発した記録です。直帰した時や、入力を忘れていた時は、実際に車を降りた時刻を入れてください。使用時間を正しく出すためです。</p>';
+  h += '<div class="stack"><button class="btn btn-primary" onclick="S.endAt=\'\';meterForm(1,3,\'帰着時のメーター\',alightIssue)">' + IC.check + 'たった今 降りた（' + hm(now) + '）</button></div>';
+  h += '<div class="sec">降りた日時を入れる</div><div class="grid2"><input class="field num" id="endD" type="date" value="' + ymd(def) + '" min="' + ymd(st) + '" max="' + ymd(now) + '"><input class="field num" id="endT" type="time" value="' + hm(def) + '"></div>';
+  h += '<div id="endWarn"></div><button class="btn btn-soft" style="margin-top:12px" onclick="endTimeSet()">この時刻で進む</button>';
+  view(h + '<button class="btn btn-ghost" onclick="home()">戻る</button></div>');
+}
+function endTimeSet() {
+  var d = $('endD').value, t = $('endT').value;
+  var at = d && t ? new Date(d + 'T' + t + ':00') : null, st = new Date(D.car.sinceIso), now = new Date();
+  var why = !at || isNaN(at.getTime()) ? '日付と時刻を入れてください。' : at <= st ? '出発（' + D.car.since + '）より後の時刻にしてください。' : at > now ? 'これから先の時刻は入れられません。' : '';
+  if (why) { $('endWarn').innerHTML = '<div class="note err" style="display:block;margin-top:10px">' + esc(why) + '</div>'; return; }
+  S.endAt = at.toISOString(); S.endLabel = (at.getMonth() + 1) + '/' + at.getDate() + ' ' + hm(at);
+  meterForm(1, 3, '帰着時のメーター', alightIssue);
+}
 function alightIssue() {
   S.issue = undefined; S.dmg = [];
   var h = '<div class="card">' + steps(2, 3) + '<div class="eyebrow">STEP 2 ・ 車両の状態</div><h2>気になる点はありましたか？</h2><p class="lead">小さなこすりキズでも報告をお願いします。</p><div class="stack">';
@@ -623,11 +650,11 @@ function alightSend() {
   if (fuelBad(S.fuelL)) { S.fuelL = ''; var fi = $('fuelL'); if (fi) { fi.value = ''; fi.focus(); } return; }
   var dlist = (S.dmg || []).map(function (d, i) { return { label: '異常' + (i + 1), data: d }; });
   upload(dlist).then(function (ids) {
-    return run('apiAlight', [{ carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: ids, fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '' }]);
+    return run('apiAlight', [{ carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: ids, fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '', endAt: S.endAt || '' }]);
   }).then(function (res) {
     var extra = S.issue && S.issue !== 'なし' ? '<div class="note info">報告を管理者に送信しました。ありがとうございます。</div>' : '';
     finish('帰着を記録しました', 'お疲れさまでした。カギをボードに戻してください。',
-      [['運転者', S.name], ['帰着メーター', km(S.meter) + ' km'], ['今回の走行', res.dist ? km(res.dist) + ' km' : '—'], ['給油', S.fuel ? (S.fuelL ? S.fuelL + ' L' : 'あり') : 'なし']], extra);
+      [['運転者', S.name]].concat(S.endAt ? [['降りた時刻', S.endLabel]] : []).concat([['帰着メーター', km(S.meter) + ' km'], ['今回の走行', res.dist ? km(res.dist) + ' km' : '—'], ['給油', S.fuel ? (S.fuelL ? S.fuelL + ' L' : 'あり') : 'なし']]), extra);
   }).catch(function () {});
 }
 
