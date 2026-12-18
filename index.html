@@ -567,7 +567,7 @@ function alightMeter() {
   S.endAt = '';
   var st = D.car.sinceIso ? new Date(D.car.sinceIso) : null, now = new Date();
   var otherDay = st && st.toDateString() !== now.toDateString();
-  if (st && (otherDay || now.getHours() >= 18 || now - st >= 9 * 3600000)) endTimeForm(st, now);
+  if (st && (otherDay || now.getHours() >= 20 || now - st >= 9 * 3600000)) endTimeForm(st, now);
   else meterForm(1, 3, '帰着時のメーター', alightIssue);
 }
 /* ---------- 直帰・入れ忘れ：実際に降りた時刻（2026-12-18） ---------- */
