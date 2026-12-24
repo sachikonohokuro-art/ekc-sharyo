@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1f3a">
+<title>【練習用】車両運行管理</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b1f3a; --navy2:#143a6b; --blue:#2563eb; --blue-l:#e8effd;
+  --ink:#0f172a; --sub:#64748b; --line:#e2e8f0; --bg:#f1f4f9; --card:#fff;
+  --ok:#059669; --ok-l:#e7f6f0; --warn:#d97706; --warn-l:#fdf3e2; --ng:#dc2626; --ng-l:#fdecec;
+  --r:18px; --sh:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",system-ui,sans-serif;font-size:16px;line-height:1.5}
+.num{font-family:Inter,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+/* ---------- header ---------- */
+.top{position:relative;color:#fff;padding:calc(14px + env(safe-area-inset-top)) 20px 64px;
+  background:radial-gradient(120% 120% at 100% 0%,#1d4f91 0%,rgba(29,79,145,0) 55%),linear-gradient(160deg,#0b1f3a 0%,#122c52 100%);overflow:hidden}
+.top:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(180deg,#000,transparent)}
+.brand{position:relative;z-index:1;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.08em;opacity:.9}
+.brand .logo{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.brand .sep{opacity:.4}
+.hero{position:relative;z-index:1;margin-top:18px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hero h1{margin:0;font-size:28px;font-weight:900;letter-spacing:.02em;line-height:1.2}
+.hero .kind{font-size:12px;opacity:.7;letter-spacing:.12em;margin-bottom:2px}
+.plate{flex:none;background:#fff;color:#0f5132;border:2px solid #1f7a4d;border-radius:6px;padding:4px 10px;text-align:center;min-width:110px;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.plate b{display:block;font-family:Inter,"Noto Sans JP";font-size:20px;font-weight:800;letter-spacing:.04em;line-height:1.1}
+.plate small{display:block;font-size:10px;font-weight:700;letter-spacing:.2em;color:#1f7a4d}
+/* ---------- layout ---------- */
+main{max-width:560px;margin:-44px auto 0;padding:0 16px calc(28px + env(safe-area-inset-bottom));position:relative;z-index:2}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:14px}
+.status-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.chip{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px}
+.chip i{width:8px;height:8px;border-radius:50%;background:currentColor;position:relative}
+.chip.live i:after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid currentColor;opacity:.4;animation:pulse 1.6s infinite}
+@keyframes pulse{0%{transform:scale(.6);opacity:.6}100%{transform:scale(1.6);opacity:0}}
+.c-ok{background:var(--ok-l);color:var(--ok)} .c-warn{background:var(--warn-l);color:var(--warn)} .c-ng{background:var(--ng-l);color:var(--ng)}
+.since{font-size:13px;color:var(--sub);text-align:right}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:var(--bg);border-radius:14px;padding:12px 14px}
+.stat .k{font-size:11px;color:var(--sub);font-weight:700;letter-spacing:.06em}
+.stat .v{font-size:20px;font-weight:700;margin-top:2px}
+.stat .v small{font-size:12px;color:var(--sub);font-weight:600;margin-left:3px}
+.bar{height:6px;background:#e5e9f0;border-radius:6px;margin-top:8px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:6px;background:var(--blue)}
+.stat.wide{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between}
+/* ---------- buttons ---------- */
+.btn{appearance:none;border:0;width:100%;font:inherit;font-weight:700;border-radius:16px;padding:17px 18px;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;transition:transform .08s,box-shadow .2s,opacity .2s}
+.btn:active{transform:scale(.985)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn-primary{background:linear-gradient(180deg,#2f6ff0,#1d4ed8);color:#fff;font-size:18px;padding:19px;box-shadow:0 10px 24px rgba(37,99,235,.32),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn-ok{background:var(--ok);color:#fff;box-shadow:0 8px 20px rgba(5,150,105,.25)}
+.btn-ng{background:#fff;color:var(--ng);border:2px solid #f3c4c4}
+.btn-ghost{background:transparent;color:var(--sub);font-weight:500;font-size:14px;padding:12px}
+.btn-soft{background:var(--blue-l);color:var(--blue)}
+.btn[disabled]{opacity:.35;box-shadow:none}
+.stack>*+*{margin-top:10px}
+/* ---------- steps ---------- */
+.steps{display:flex;align-items:center;gap:6px;margin:2px 0 14px}
+.steps span{flex:1;height:4px;border-radius:4px;background:#dbe3ee}
+.steps span.on{background:var(--blue)}
+.eyebrow{font-size:12px;font-weight:700;color:var(--blue);letter-spacing:.1em}
+h2{font-size:21px;margin:4px 0 6px;font-weight:900}
+.lead{color:var(--sub);font-size:14px;margin:0 0 16px}
+/* ---------- people ---------- */
+.people{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.person{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 6px 10px;text-align:center;font:inherit;font-weight:700;font-size:14px;color:var(--ink);cursor:pointer}
+.person .av{width:38px;height:38px;border-radius:50%;margin:0 auto 6px;display:grid;place-items:center;color:#fff;font-size:15px;font-weight:700}
+.person:active{border-color:var(--blue);background:var(--blue-l)}
+.me{display:flex;align-items:center;gap:14px;background:var(--blue-l);border:1.5px solid #bcd0f7;border-radius:16px;padding:14px;width:100%;font:inherit;cursor:pointer;text-align:left}
+.me .av{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:18px}
+.me b{display:block;font-size:18px} .me small{color:var(--blue);font-weight:700;font-size:12px}
+.sec{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.1em;margin:18px 0 8px}
+.states{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.state{border:1.5px dashed #f0b4b4;background:#fff;color:var(--ng);border-radius:12px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
+/* ---------- photos ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{position:relative;aspect-ratio:4/3;border-radius:14px;overflow:hidden;background:linear-gradient(160deg,#0f2a4f,#1b3f73);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer}
+.shot svg.sil{width:70%;height:auto;opacity:.55}
+.shot .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.45);backdrop-filter:blur(4px);padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.shot .cam{position:absolute;right:8px;bottom:8px;width:32px;height:32px;border-radius:50%;background:#fff;color:var(--navy);display:grid;place-items:center}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot.done .ok{position:absolute;right:8px;top:8px;width:26px;height:26px;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+.shot input{position:absolute;inset:0;opacity:0}
+.shot .g{font-size:11px;opacity:.75;margin-top:4px;padding:0 44px 0 10px;text-align:center}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input[type=number]{-moz-appearance:textfield}
+.ref{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:#e5e9f0}
+.ref img{width:100%;height:100%;object-fit:cover;display:block}
+.ref .tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.5);color:#fff;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-bottom:12px}
+.meta b{color:var(--ink)}
+/* ---------- meter ---------- */
+.meterbox{background:var(--navy);border-radius:16px;padding:16px 18px;color:#fff;margin-bottom:14px}
+.meterbox .k{font-size:11px;letter-spacing:.12em;opacity:.6;font-weight:700}
+.meterbox input{width:100%;background:transparent;border:0;outline:0;color:#fff;font-family:Inter;font-weight:800;font-size:44px;letter-spacing:.02em;padding:4px 0;font-variant-numeric:tabular-nums}
+.meterbox input::placeholder{color:rgba(255,255,255,.25)}
+.meterbox .row{display:flex;justify-content:space-between;font-size:13px;opacity:.85}
+.diff{font-family:Inter;font-weight:700;color:#7dd3fc}
+.field{width:100%;font:inherit;font-size:17px;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:#fff;outline:0}
+.field:focus{border-color:var(--blue)}
+textarea.field{min-height:84px;resize:vertical}
+.note{border-radius:12px;padding:11px 13px;font-size:14px;margin:10px 0;display:flex;gap:8px}
+.note.warn{background:var(--warn-l);color:#92400e} .note.err{background:var(--ng-l);color:#991b1b} .note.info{background:var(--blue-l);color:#1e3a8a}
+.opt{display:flex;align-items:center;gap:14px;width:100%;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:15px 16px;font:inherit;text-align:left;cursor:pointer}
+.opt .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.opt b{display:block;font-size:16px} .opt small{color:var(--sub);font-size:13px}
+.opt:active{border-color:var(--blue)}
+/* ---------- done ---------- */
+.done{text-align:center;padding:26px 18px}
+.check{width:84px;height:84px;margin:4px auto 14px;border-radius:50%;background:var(--ok-l);display:grid;place-items:center}
+.check svg{width:46px;height:46px;stroke:var(--ok);stroke-width:3.5;fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:draw .5s .15s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.summary{background:var(--bg);border-radius:14px;padding:6px 14px;margin:16px 0 4px;text-align:left}
+.summary div{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.summary div:last-child{border:0} .summary span{color:var(--sub)}
+/* ---------- loader ---------- */
+#busy{position:fixed;inset:0;background:rgba(241,244,249,.72);backdrop-filter:blur(6px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;z-index:50;font-weight:700;color:var(--navy)}
+#busy.hide{display:none}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid #d6e0f0;border-top-color:var(--blue);animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.fade{animation:fi .25s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.foot{text-align:center;font-size:11px;color:#94a3b8;margin-top:18px;letter-spacing:.06em}
+.list .opt{margin-bottom:8px}
+.ref{cursor:zoom-in}
+.pchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 12px}
+.pchip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:700;color:var(--sub);cursor:pointer}
+.pchip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.scr{border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;background:#fff}
+.scr .h{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px}
+.scr .h b{font-size:15px}
+.scr .h span{color:var(--sub)}
+.scr .ref .wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--sub);font-size:12px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;z-index:60;padding:14px}
+.zoom.on{display:flex}
+.zoom img{width:100%;max-height:82vh;object-fit:contain;border-radius:10px;background:#000}
+.zoom .zt{color:#fff;font-size:14px;margin-top:12px;opacity:.85;font-weight:700}
+.zoom img{touch-action:none;user-select:none;-webkit-user-drag:none;cursor:zoom-in}
+.zoom .zbar{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:61}
+.zoom .zbar button{border:0;border-radius:12px;background:#fff;color:#0b2a4a;font-size:20px;font-weight:800;min-width:48px;height:48px;padding:0 14px;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.zoom .zbar .zx{background:#d93025;color:#fff;font-size:17px}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="logo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4a1 1 0 0 1-1 1h-1"/><path d="M5 18H4a1 1 0 0 1-1-1v-4h18"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/></svg></div>e-KC group<span class="sep">|</span>車両運行管理</div>
+  <div class="hero"><div><div class="kind" id="hKind">VEHICLE</div><h1 id="hName">読み込み中</h1></div><div class="plate" id="hPlate" style="display:none"><small>NO.</small><b id="hPlateNo"></b></div></div>
+</header>
+<style>#app{margin-top:0;padding-top:10px}#trial{max-width:560px;margin:0 auto;padding:14px 16px 0;font-size:15px}#trial .ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}#trial label{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 12px;border:2px solid var(--line);border-radius:12px;background:#fff;font-weight:700;color:var(--ink)}#trial label:has(input:checked){border-color:var(--blue);background:var(--blue-l)}#tSec{font-weight:800;font-size:18px;color:var(--navy);min-height:27px}</style>
+<section id="trial"><b>練習用です。本番の記録には入りません。</b><div class="ways"><label><input type="radio" name="way" id="wOld">今の送り方</label><label><input type="radio" name="way" id="wNew" checked>新しい送り方</label></div><div id="tSec" aria-live="polite"></div></section>
+<main id="app"></main>
+<div id="busy" class="hide"><div class="spin"></div><div id="busyTxt">送信中…</div></div>
+
+<script>
+var API = 'https://script.google.com/macros/s/AKfycbwv_ipGpQB0N0c4UV1Hf2t3Omuga4Nl2GLsRvmR2Cd0txlfpKdJixo8m7fEsfZPJkre/exec';
+var CAR_ID = (new URLSearchParams(location.search).get('car') || '').toUpperCase();
+var D = null, S = {}, LABELS = ['前', '後ろ', '右', '左'];
+var STATUS_VIEW = { '空き': ['待機中', 'c-ok', false], '使用中': ['運行中', 'c-warn', true] };
+var GUIDE = { '前': '正面から車全体', '後ろ': '後方から車全体', '右': '運転席側を全体', '左': '助手席側を全体' };
+var COLORS = ['#2563eb','#0891b2','#7c3aed','#db2777','#ea580c','#059669','#4f46e5','#0d9488','#9333ea','#c2410c'];
+
+var IC = {
+  key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="M10.8 12.2L20 3m-3 3l2 2m-4 0l2 2"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V4m0 0h12l-2 4 2 4H4"/></svg>',
+  wrench: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  alert: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9.5 17h-19z"/><path d="M12 10v4m0 3v.01"/></svg>',
+  cam: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  fuel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M3 21h12M4 10h10"/><path d="M14 8l3 3v6a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>',
+  dent: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l2-5a2 2 0 0 1 1.9-1.4h10.2A2 2 0 0 1 19 8l2 5v4H3z"/><path d="M9 11l2 2 2-3 2 2"/></svg>',
+  light: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 8v5m0 3v.01"/></svg>',
+  ok: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'
+};
+var SIL = {
+  side: '<svg class="sil" viewBox="0 0 200 90" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M12 62V40l22-22h96l34 26 22 6v12z"/><path d="M40 24h40v22H28zM88 24h40l22 22H88z"/><circle cx="50" cy="66" r="12" fill="#0f2a4f"/><circle cx="158" cy="66" r="12" fill="#0f2a4f"/></svg>',
+  front: '<svg class="sil" viewBox="0 0 160 100" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M24 84V44l14-30h84l14 30v40z"/><path d="M42 20h76l10 22H32z"/><rect x="34" y="54" width="22" height="9" rx="3"/><rect x="104" y="54" width="22" height="9" rx="3"/><path d="M64 70h32"/><rect x="18" y="84" width="20" height="10" rx="3"/><rect x="122" y="84" width="20" height="10" rx="3"/></svg>',
+  rear: '<svg class="sil" viewBox="0 0 160 100" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M26 84V24a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v60z"/><rect x="40" y="24" width="80" height="26" rx="4"/><rect x="30" y="56" width="10" height="18" rx="2"/><rect x="120" y="56" width="10" height="18" rx="2"/><rect x="62" y="64" width="36" height="12" rx="2"/><rect x="22" y="84" width="20" height="10" rx="3"/><rect x="118" y="84" width="20" height="10" rx="3"/></svg>'
+};
+function sil(l) { return l === '前' ? SIL.front : l === '後ろ' ? SIL.rear : l === '左' ? SIL.side.replace('<svg class="sil"', '<svg class="sil" style="transform:scaleX(-1)"') : SIL.side; }
+
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function km(n) { return Number(n || 0).toLocaleString('ja-JP'); }
+function color(n) { var h = 0; for (var i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0; return COLORS[h % COLORS.length]; }
+function av(n, cls) { return '<div class="av ' + (cls || '') + '" style="background:' + color(n) + '">' + esc(n.charAt(0)) + '</div>'; }
+function busy(on, t) { $('busyTxt').textContent = t || '送信中…'; $('busy').classList.toggle('hide', !on); }
+function view(h) { var a = $('app'); a.innerHTML = '<div class="fade">' + h + '</div>'; window.scrollTo(0, 0); }
+function saveName(n) { try { localStorage.setItem('sharyo_name', n); } catch (e) {} }
+function loadName() { try { return localStorage.getItem('sharyo_name') || ''; } catch (e) { return ''; } }
+function steps(n, total) { var h = '<div class="steps">'; for (var i = 1; i <= total; i++) h += '<span class="' + (i <= n ? 'on' : '') + '"></span>'; return h + '</div>'; }
+
+/* ---------- サーバー ---------- */
+/* ---------- 合言葉（2026-12-06）：最初の1回だけ入れる。スマホが覚えるので、次からは入れなくてよい ---------- */
+var MEMBER_KEY = 'ekc_member_t_renshu';
+var MEMBER_WAIT = null;
+function memberT() { try { return localStorage.getItem(MEMBER_KEY) || ''; } catch (e) { return ''; } }
+function askMember(msg) {
+  if (MEMBER_WAIT && !msg) return MEMBER_WAIT;
+  MEMBER_WAIT = new Promise(function (resolve) {
+    var box = document.getElementById('memberBox');
+    if (!box) { box = document.createElement('div'); box.id = 'memberBox'; document.body.appendChild(box); }
+    box.innerHTML = '<div style="position:fixed;inset:0;background:rgba(11,31,58,.6);display:flex;align-items:center;justify-content:center;z-index:9999;padding:20px">' +
+      '<div style="background:#fff;color:#0b1f3a;border-radius:16px;padding:22px 20px;max-width:360px;width:100%;font-size:16px;line-height:1.7;box-shadow:0 10px 30px rgba(0,0,0,.25)">' +
+      '<div style="font-size:19px;font-weight:700">合言葉を入れてください</div>' +
+      '<div style="margin:6px 0 12px;color:#445">最初の1回だけです。次からは入れなくて大丈夫です。合言葉は管理の担当者に聞いてください。</div>' +
+      (msg ? '<div style="color:#c62828;font-weight:700;margin:0 0 10px">' + msg + '</div>' : '') +
+      '<input id="memberIn" type="tel" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="6けたの数字" style="width:100%;box-sizing:border-box;font-size:26px;letter-spacing:6px;text-align:center;padding:12px;border:2px solid #9aa7b8;border-radius:12px">' +
+      '<button id="memberGo" type="button" style="margin-top:14px;width:100%;font-size:18px;font-weight:700;padding:14px;border:0;border-radius:12px;background:#1d4ed8;color:#fff">決定</button></div></div>';
+    var go = function () {
+      var v = (document.getElementById('memberIn').value || '').trim();
+      if (!v) return;
+      document.getElementById('memberGo').disabled = true;
+      fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'apiLogin', args: [v] }) })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+          var d = j && j.data;
+          if (j && j.ok && d && d.ok && d.t) { try { localStorage.setItem(MEMBER_KEY, d.t); } catch (e) {} box.innerHTML = ''; MEMBER_WAIT = null; resolve(); }
+          else { MEMBER_WAIT = null; askMember((d && d.msg) || (j && j.msg) || '合言葉が違います').then(resolve); }
+        }, function () { MEMBER_WAIT = null; askMember('送れませんでした。電波の良い場所で、もう一度お試しください').then(resolve); });
+    };
+    document.getElementById('memberGo').onclick = go;
+    document.getElementById('memberIn').onkeydown = function (e) { if (e.key === 'Enter') go(); };
+    setTimeout(function () { try { document.getElementById('memberIn').focus(); } catch (e) {} }, 60);
+  });
+  return MEMBER_WAIT;
+}
+function api(fn, args) {
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args || [], t: memberT() }) })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.auth === false) { try { localStorage.removeItem(MEMBER_KEY); } catch (e) {} return askMember('').then(function () { return api(fn, args); }); }
+      if (!j.ok) throw new Error(j.msg || 'エラー'); if (j.data && j.data.ok === false) throw new Error(j.data.msg); return j.data;
+    });
+}
+function run(fn, args, txt) { busy(true, txt); return api(fn, args).then(function (d) { busy(false); return d; }, function (e) { busy(false); fail(e.message || e); throw e; }); }
+function fail(m) { view('<div class="card"><div class="eyebrow">ERROR</div><h2>送信できませんでした</h2><div class="note err">' + IC.alert.replace('<svg', '<svg width="18" height="18"') + '<div>' + esc(m) + '</div></div><p class="lead">電波の良い場所で、もう一度お試しください。</p><button class="btn btn-primary" onclick="start()">最初からやり直す</button></div>'); }
+
+/* ---------- 最初 ---------- */
+function start() {
+  S = {};
+  if (!CAR_ID) { pickCar(); return; }
+  run('apiGetCar', [CAR_ID], '読み込み中…').then(function (r) { D = r; head(); home(); });
+}
+function head() {
+  var c = D.car;
+  $('hName').textContent = c.name; $('hKind').textContent = 'VEHICLE ' + c.id;
+  $('hPlateNo').textContent = c.plate; $('hPlate').style.display = '';
+  document.title = c.name + '｜e-KC group 車両運行管理';
+}
+function pickCar() {
+  $('hName').textContent = '車両を選択'; $('hKind').textContent = 'SELECT';
+  run('apiCars', [], '読み込み中…').then(function (list) {
+    var h = '<div class="card"><div class="eyebrow">VEHICLES</div><h2>車両を選んでください</h2><p class="lead">通常は車内のQRコードを読み取ると、この画面は表示されません。</p><div class="list">';
+    list.forEach(function (c) { h += '<button class="opt" onclick="CAR_ID=\'' + c.id + '\';start()"><div class="ic" style="background:var(--blue-l);color:var(--blue)">' + IC.key + '</div><div><b>' + esc(c.name) + '</b><small>' + esc(c.plate) + '</small></div></button>'; });
+    view(h + '</div></div>');
+  });
+}
+
+function home() {
+  var c = D.car, sv = STATUS_VIEW[c.status] || [c.status, 'c-ng', false];
+  var oilLeft = c.oilNext && c.lastMeter ? c.oilNext - c.lastMeter : null;
+  var oilPct = oilLeft === null ? 0 : Math.max(0, Math.min(100, 100 - oilLeft / 50));
+  var h = '<div class="card"><div class="status-row"><span class="chip ' + sv[1] + (sv[2] ? ' live' : '') + '"><i></i>' + esc(sv[0]) + '</span><div class="since">';
+  if (c.status === '使用中') h += '<b>' + esc(c.user) + '</b> さん<br>' + esc(c.since) + ' 出発';
+  else if (c.status !== '空き') h += esc(c.since) + ' から' + (c.note ? '<br>' + esc(c.note) : '');
+  else h += '出発できます';
+  h += '</div></div><div class="stats">';
+  h += '<div class="stat"><div class="k">走行距離</div><div class="v num">' + (c.lastMeter ? km(c.lastMeter) + '<small>km</small>' : '—') + '</div></div>';
+  h += '<div class="stat"><div class="k">オイル交換まで</div><div class="v num"' + (oilLeft !== null && oilLeft <= 0 ? ' style="color:var(' + (oilLeft < -1000 ? '--ng' : '--warn') + ')"' : '') + '>' + (oilLeft === null ? '—' : km(oilLeft) + '<small>km</small>') + '</div>' + (oilLeft === null ? '' : '<div class="bar"><span style="width:' + oilPct + '%;' + (oilLeft <= 0 ? 'background:var(' + (oilLeft < -1000 ? '--ng' : '--warn') + ')' : '') + '"></span></div>') + '</div>';
+  h += '<div class="stat wide"><div><div class="k">本日の点検写真</div><div style="font-weight:700;margin-top:2px">' + (c.baseToday ? '撮影済み・' + esc(c.baseBy) + ' さん' : '未撮影') + '</div></div><span class="chip ' + (c.baseToday ? 'c-ok' : 'c-warn') + '" style="padding:5px 10px;font-size:12px">' + (c.baseToday ? 'OK' : '出発時に撮影') + '</span></div>';
+  h += '</div></div><div class="stack">';
+  if (!c.tireDone) h += '<div class="note err" style="display:block;margin:0 0 10px;font-weight:700;line-height:1.6;border:2px solid var(--ng)">⚠ 今月まだ空気圧を見ていません。ガソリンを入れる時に、空気圧も一緒に見てください。</div>';
+  h += '<button class="btn btn-soft" onclick="askName(\'fuel\')">' + IC.fuel + '給油を記録する</button>';
+  h += '<button class="btn btn-soft" onclick="askName(\'scratch\')">' + IC.dent.replace('<svg', '<svg width="18" height="18"') + '傷を記録する</button>';
+
+  if (c.status === '使用中') {
+    var me = loadName();
+    if (!me || me === c.user) {
+      h += '<button class="btn btn-primary" onclick="S.name=D.car.user;alightMeter()">' + IC.flag + '帰着を報告する</button>';
+      h += '<button class="btn btn-ghost" onclick="askName(\'board\')">別の人が出発する（帰着の入力漏れ）</button>';
+    } else {
+      h += '<div class="note warn">' + esc(c.user) + ' さんの帰着がまだ入力されていません。</div>';
+      h += '<button class="btn btn-primary" onclick="S.name=D.car.user;alightMeter()">' + IC.flag + esc(c.user) + ' さんの帰着を入力</button>';
+      h += '<button class="btn btn-soft" onclick="askName(\'board\')">' + IC.key + '自分（' + esc(me) + '）が出発する</button>';
+    }
+  } else if (c.status === '空き') {
+    h += '<button class="btn btn-primary" onclick="askName(\'board\')">' + IC.key + '出発する</button>';
+  } else {
+    h += '<button class="btn btn-primary" onclick="askName(\'return\')">' + IC.wrench + '運用に戻す（' + esc(c.status) + '）</button>';
+    h += '<button class="btn btn-soft" onclick="askName(\'board\')">' + IC.key + 'このまま出発する</button>';
+  }
+  view(h + '</div><div class="foot">e-KC GROUP FLEET LOG</div>');
+}
+
+/* ---------- 運転者 ---------- */
+function askName(mode) {
+  S.mode = mode;
+  var me = loadName();
+  var warn = (mode === 'fuel' && !D.car.tireDone) ? '<div class="note err" style="display:block;font-weight:700;line-height:1.6;border:2px solid var(--ng);margin:0 0 12px"><div style="font-size:19px;margin-bottom:6px">⚠ ガソリンを入れる時に、空気圧も見てください</div>今月まだ、この車のタイヤの空気圧を見ていません。スタンドで給油する時に、タイヤの空気圧を確かめてから給油してください。</div>' : '';
+  var h = '<div class="card">' + steps(1, mode === 'return' ? 3 : mode === 'fuel' ? 2 : mode === 'scratch' ? 3 : 4) + warn + '<div class="eyebrow">STEP 1</div><h2>' + (mode === 'return' ? '担当者を選択' : mode === 'fuel' ? '給油した人を選択' : mode === 'scratch' ? '記録する人を選択' : '運転者を選択') + '</h2><p class="lead">次回からは自動で表示されます。</p>';
+  if (me && D.people.indexOf(me) >= 0) h += '<button class="me" onclick="pickName(\'' + esc(me) + '\')">' + av(me) + '<div><small>前回の運転者</small><b>' + esc(me) + '</b></div></button><div class="sec">ほかの人</div>';
+  h += '<div class="people">';
+  D.people.forEach(function (n) { h += '<button class="person" onclick="pickName(\'' + esc(n) + '\')">' + av(n) + esc(n) + '</button>'; });
+  h += '</div>';
+  if (mode === 'board') {
+    h += '<div class="sec">車両ステータスを変更</div><div class="states">';
+    D.statuses.forEach(function (s) { h += '<button class="state" onclick="statusFlow(\'' + esc(s) + '\')">' + esc(s) + '</button>'; });
+    h += '</div>';
+  }
+  view(h + '<button class="btn btn-ghost" style="margin-top:8px" onclick="home()">戻る</button></div>');
+}
+function pickName(n) {
+  S.name = n; saveName(n);
+  if (S.mode === 'return') { S.photos = {}; photos4(2, 3, '整備後の車両を撮影', returnMeter); return; }
+  if (S.mode === 'fuel') { fuelOnly(); return; }
+  if (S.mode === 'scratch') { scrList(); return; }
+  boardCompare();
+}
+
+/* ---------- 出発 ---------- */
+function boardCompare() {
+  if (!D.car.hasBase) { S.check = '基準写真なし'; boardPhotosOrMeter(); return; }
+  run('apiBaselinePhotos', [D.car.id], '前回の写真を読み込み中…').then(function (list) {
+    var h = '<div class="card">' + steps(2, 4) + '<div class="eyebrow">STEP 2 ・ 外観チェック</div><h2>前回の写真と見比べてください</h2><p class="lead">車の周りを一周して、新しいキズ・へこみがないか確認します。写真をタップすると大きく見られます。</p>';
+    h += '<div class="meta">' + av(D.car.baseBy || '?') + '<div><b>' + esc(D.car.baseBy) + '</b> さんが撮影<br>' + esc(D.car.baseAt) + '</div></div><div class="grid2">';
+    list.forEach(function (p) { h += '<div class="ref"' + (p.data ? ' onclick="zoomPhoto(this)"' : '') + '>' + (p.data ? '<img src="' + p.data + '">' : '') + '<span class="tag">' + esc(p.label) + '</span></div>'; });
+    h += '</div></div><div class="stack">';
+    h += '<button class="btn btn-ok" onclick="S.check=\'異常なし\';boardPhotosOrMeter()">' + IC.check + '異常なし</button>';
+    h += '<button class="btn btn-ng" onclick="damageForm()">' + IC.alert + '新しいキズ・へこみがある</button></div>';
+    view(h);
+  });
+}
+var Z = { z: 1, x: 0, y: 0 };
+function zApply() { var im = $('zoom').querySelector('img'); im.style.transform = 'translate(' + Z.x + 'px,' + Z.y + 'px) scale(' + Z.z + ')'; }
+function zSet(z) { Z.z = Math.min(8, Math.max(1, z)); if (Z.z === 1) { Z.x = 0; Z.y = 0; } zApply(); }
+function zClose() { $('zoom').classList.remove('on'); Z.z = 1; Z.x = 0; Z.y = 0; zApply(); }
+function zoomPhoto(el) {
+  var img = el.querySelector('img'), tag = el.querySelector('.tag');
+  if (!img) return;
+  var o = $('zoom');
+  if (!o) {
+    o = document.createElement('div'); o.id = 'zoom'; o.className = 'zoom';
+    o.innerHTML = '<div class="zbar"><button type="button" id="zIn">＋</button><button type="button" id="zOut">－</button><button type="button" class="zx" id="zX">✕ 閉じる</button></div><img alt=""><div class="zt"></div>';
+    document.body.appendChild(o);
+    var im = o.querySelector('img');
+    o.onclick = function (e) { if (e.target === o) zClose(); };
+    $('zX').onclick = function (e) { e.stopPropagation(); zClose(); };
+    $('zIn').onclick = function (e) { e.stopPropagation(); zSet(Z.z * 1.5); };
+    $('zOut').onclick = function (e) { e.stopPropagation(); zSet(Z.z / 1.5); };
+    o.addEventListener('wheel', function (e) { e.preventDefault(); zSet(Z.z * (e.deltaY < 0 ? 1.2 : 1 / 1.2)); }, { passive: false });
+    im.onclick = function (e) { e.stopPropagation(); if (!Z.moved && Z.z === 1) zSet(2.5); Z.moved = false; };
+    im.ondblclick = function () { zSet(Z.z > 1 ? 1 : 2.5); };
+    var g = null;
+    function dist(t) { var dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY; return Math.sqrt(dx * dx + dy * dy); }
+    im.addEventListener('touchstart', function (e) {
+      if (e.touches.length === 2) g = { d: dist(e.touches), z: Z.z };
+      else if (e.touches.length === 1 && Z.z > 1) g = { sx: e.touches[0].clientX - Z.x, sy: e.touches[0].clientY - Z.y };
+    }, { passive: true });
+    im.addEventListener('touchmove', function (e) {
+      if (!g) return;
+      e.preventDefault(); Z.moved = true;
+      if (e.touches.length === 2 && g.d) zSet(g.z * dist(e.touches) / g.d);
+      else if (e.touches.length === 1 && g.sx !== undefined) { Z.x = e.touches[0].clientX - g.sx; Z.y = e.touches[0].clientY - g.sy; zApply(); }
+    }, { passive: false });
+    im.addEventListener('touchend', function () { g = null; }, { passive: true });
+    var md = null;
+    im.addEventListener('mousedown', function (e) { if (Z.z > 1) { md = { x: e.clientX - Z.x, y: e.clientY - Z.y }; e.preventDefault(); } });
+    window.addEventListener('mousemove', function (e) { if (md) { Z.moved = true; Z.x = e.clientX - md.x; Z.y = e.clientY - md.y; zApply(); } });
+    window.addEventListener('mouseup', function () { md = null; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && o.classList.contains('on')) zClose(); });
+  }
+  Z.z = 1; Z.x = 0; Z.y = 0; Z.moved = false; zApply();
+  o.querySelector('img').src = img.src;
+  o.querySelector('.zt').textContent = (tag ? tag.textContent : '') + '（拡大：＋－ボタン／2本指／ホイール　閉じる：右上の赤いボタン）';
+  o.classList.add('on');
+}
+function damageForm() {
+  S.check = 'キズあり'; S.dmg = [];
+  var h = '<div class="card">' + steps(2, 4) + '<div class="eyebrow" style="color:var(--ng)">キズの報告</div><h2>見つけたキズを撮影</h2><p class="lead">場所が分かるように1〜3枚。見つけた方が疑われることはありません。</p>';
+  h += '<div class="grid2" id="dmgSlots"></div><div class="sec">場所と状態</div><textarea class="field" id="dmgNote" placeholder="例）右後ろのドアにこすりキズ"></textarea>';
+  h += '<button class="btn btn-primary" style="margin-top:14px" id="dmgNext" disabled onclick="S.dmgNote=$(\'dmgNote\').value;boardPhotosOrMeter()">次へ</button></div>';
+  view(h); renderDmg();
+}
+function renderDmg() {
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var d = S.dmg[i];
+    h += '<label class="shot' + (d ? ' done' : '') + '">' + (d ? '<img src="' + d + '"><span class="ok">' + IC.ok + '</span>' : IC.dent.replace('<svg', '<svg class="sil" style="width:40%"')) + '<span class="tag">' + (i + 1) + '枚目</span>' + (d ? '' : '<span class="cam">' + IC.cam + '</span>') + '<input type="file" accept="image/*" capture="environment" onchange="takeDmg(this,' + i + ')"></label>';
+  }
+  $('dmgSlots').innerHTML = h;
+  var b = $('dmgNext'); if (b && S.issue === undefined) b.disabled = !S.dmg.length;
+}
+function takeDmg(inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.dmg[i] = d; S.dmg = S.dmg.filter(Boolean); renderDmg(); }); }
+function boardPhotosOrMeter() {
+  if (!D.car.baseToday) { S.photos = {}; photos4(3, 4, '本日の点検写真を撮影', boardMeter, '本日最初の運転です。出発前に4方向を撮影してください。'); }
+  else boardMeter();
+}
+
+/* ---------- 4方向の写真 ---------- */
+function photos4(n, total, title, next, lead) {
+  S.after = next;
+  var h = '<div class="card">' + steps(n, total) + '<div class="eyebrow">STEP ' + n + ' ・ 撮影</div><h2>' + esc(title) + '</h2><p class="lead">' + esc(lead || '枠をタップするとカメラが起動します。') + '</p><div class="grid2" id="slots"></div>';
+  view(h + '<button class="btn btn-primary" style="margin-top:14px" id="pNext" disabled onclick="S.after()">次へ</button></div>');
+  renderSlots();
+}
+function renderSlots() {
+  var h = '';
+  LABELS.forEach(function (l) {
+    var d = S.photos[l];
+    h += '<label class="shot' + (d ? ' done' : '') + '">' + (d ? '<img src="' + d + '"><span class="ok">' + IC.ok + '</span>' : sil(l) + '<div class="g">' + GUIDE[l] + '</div><span class="cam">' + IC.cam + '</span>') + '<span class="tag">' + l + '</span><input type="file" accept="image/*" capture="environment" onchange="take(this,\'' + l + '\')"></label>';
+  });
+  $('slots').innerHTML = h;
+  $('pNext').disabled = LABELS.some(function (l) { return !S.photos[l]; });
+}
+function take(inp, l) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.photos[l] = d; renderSlots(); }); }
+
+/** 写真をスマホの中で縮小（長辺1280px・約0.2MB） */
+function shrink(file) {
+  return new Promise(function (resolve) {
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var max = 1280, w = img.naturalWidth, hh = img.naturalHeight, r = Math.min(1, max / Math.max(w, hh));
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * r); cv.height = Math.round(hh * r);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      URL.revokeObjectURL(url); resolve(cv.toDataURL('image/jpeg', 0.7));
+    };
+    img.src = url;
+  });
+}
+function upload(list) {
+  var ids = [], i = 0;
+  function one() {
+    if (i >= list.length) { busy(false); return Promise.resolve(ids); }
+    busy(true, '写真を送信中（' + (i + 1) + ' / ' + list.length + '）');
+    return api('apiUploadPhoto', [D.car.id, list[i].label, list[i].data]).then(function (id) { ids.push(id); i++; return one(); });
+  }
+  return one().catch(function (e) { busy(false); fail('写真を送信できませんでした：' + (e.message || e)); throw e; });
+}
+
+
+/* ---------- 今ある傷の台帳（2026-12-11） ---------- */
+var SCR_PLACES = ['前', '後ろ', '右', '左', '上・その他'];
+function scrList() {
+  S.scrPlace = ''; S.scrPhoto = S.scrPhoto || {};
+  run('apiScratchList', [D.car.id], '登録済みの傷を読み込み中…').then(function (list) { S.scrItems = list; scrRender(); });
+}
+function scrRender() {
+  var list = S.scrItems.filter(function (o) { return !S.scrPlace || o.place === S.scrPlace; });
+  var h = '<div class="card">' + steps(2, 3) + '<div class="eyebrow">STEP 2 ・ 傷の確認</div><h2>この傷、前からありましたか？</h2><p class="lead">この車で登録済みの傷です。同じ傷があれば登録は不要です。写真をタップすると大きく見られます。</p>';
+  h += '<button class="btn btn-primary" onclick="scrForm()">' + IC.cam + 'この中にない → 新しく登録する</button>';
+  h += '<div class="sec">場所で絞り込む</div><div class="pchips"><button class="pchip' + (!S.scrPlace ? ' on' : '') + '" onclick="S.scrPlace=\'\';scrRender()">すべて（' + S.scrItems.length + '）</button>';
+  SCR_PLACES.forEach(function (p) {
+    var n = S.scrItems.filter(function (o) { return o.place === p; }).length;
+    h += '<button class="pchip' + (S.scrPlace === p ? ' on' : '') + '" onclick="S.scrPlace=\'' + p + '\';scrRender()">' + p + '（' + n + '）</button>';
+  });
+  h += '</div>';
+  if (!list.length) h += '<div class="note info">' + (S.scrItems.length ? 'この場所に登録された傷はありません。' : 'この車には、まだ傷が登録されていません。') + '</div>';
+  list.forEach(function (o) {
+    h += '<div class="scr"><div class="h"><b>' + esc(o.place || '場所なし') + '</b><span>' + esc(o.at) + '・' + esc(o.by) + ' さん</span></div>' + (o.note ? '<div style="font-size:14px;margin:-2px 0 8px">' + esc(o.note) + '</div>' : '') + '<div class="grid2">';
+    o.photos.forEach(function (id, i) { h += '<div class="ref" data-sid="' + esc(id) + '" onclick="zoomPhoto(this)"><span class="wait">読み込み中…</span><span class="tag">' + esc((o.place || '') + ' ' + o.at) + '</span></div>'; });
+    h += '</div></div>';
+  });
+  view(h + '<button class="btn btn-ghost" style="margin-top:8px" onclick="home()">戻る</button></div>');
+  scrLoadPhotos();
+}
+function scrLoadPhotos() {
+  var els = [].slice.call(document.querySelectorAll('[data-sid]'));
+  function put(el, d) { var w = el.querySelector('.wait'); if (w) w.remove(); if (!el.querySelector('img')) el.insertAdjacentHTML('afterbegin', '<img src="' + d + '">'); }
+  function next() {
+    var el = els.shift(); if (!el) return;
+    var id = el.dataset.sid;
+    if (S.scrPhoto[id]) { put(el, S.scrPhoto[id]); next(); return; }
+    api('apiScratchPhoto', [id]).then(function (d) { S.scrPhoto[id] = d; if (document.body.contains(el)) put(el, d); next(); }, function () { var w = el.querySelector('.wait'); if (w) w.textContent = '開けません'; next(); });
+  }
+  next();
+}
+function scrForm() {
+  S.scr = []; S.scrNewPlace = S.scrPlace || '';
+  var h = '<div class="card">' + steps(3, 3) + '<div class="eyebrow" style="color:var(--ng)">新しい傷の登録</div><h2>傷を撮影して登録</h2><p class="lead">1枚目は少し離れて「どこの傷か」分かるように、2枚目は近くで。光が反射する時は、斜めから撮ると写りやすくなります。</p>';
+  h += '<div class="sec">場所</div><div class="pchips" id="scrPl"></div>';
+  h += '<div class="grid2" id="scrSlots"></div><div class="sec">ひとこと（なくても可）</div><textarea class="field" id="scrNote" placeholder="例）右前ドアの下に細い線のこすり傷"></textarea>';
+  h += '<button class="btn btn-primary" style="margin-top:14px" id="scrSend" disabled onclick="scrSend()">この傷を登録する</button>';
+  view(h + '<button class="btn btn-ghost" style="margin-top:8px" onclick="scrRender()">一覧に戻る</button></div>');
+  scrFormRender();
+}
+function scrFormRender() {
+  $('scrPl').innerHTML = SCR_PLACES.map(function (p) { return '<button class="pchip' + (S.scrNewPlace === p ? ' on' : '') + '" onclick="S.scrNewPlace=\'' + p + '\';scrFormRender()">' + p + '</button>'; }).join('');
+  var h = '';
+  for (var i = 0; i < 3; i++) {
+    var d = S.scr[i], lab = i === 0 ? '離れて' : i === 1 ? '近くで' : '3枚目';
+    h += '<label class="shot' + (d ? ' done' : '') + '">' + (d ? '<img src="' + d + '"><span class="ok">' + IC.ok + '</span>' : IC.dent.replace('<svg', '<svg class="sil" style="width:40%"')) + '<span class="tag">' + lab + '</span>' + (d ? '' : '<span class="cam">' + IC.cam + '</span>') + '<input type="file" accept="image/*" capture="environment" onchange="scrTake(this,' + i + ')"></label>';
+  }
+  $('scrSlots').innerHTML = h;
+  $('scrSend').disabled = !S.scr.length || !S.scrNewPlace;
+}
+function scrTake(inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.scr[i] = d; S.scr = S.scr.filter(Boolean); scrFormRender(); }); }
+function scrSend() {
+  var note = $('scrNote').value;
+  upload(S.scr.map(function (d, i) { return { label: '傷' + (i + 1), data: d }; })).then(function (ids) {
+    return run('apiScratchAdd', [{ carId: D.car.id, name: S.name, place: S.scrNewPlace, note: note, photos: ids }], '登録中…');
+  }).then(function () {
+    finish('傷を登録しました', '次からは「傷を記録する」の一覧で、この傷を確認できます。', [['登録した人', S.name], ['場所', S.scrNewPlace], ['写真', S.scr.length + '枚']], '');
+  });
+}
+
+/* ---------- メーター ---------- */
+function meterForm(n, total, title, onNext, optional) {
+  var last = D.car.lastMeter;
+  var h = '<div class="card">' + steps(n, total) + '<div class="eyebrow">STEP ' + n + ' ・ メーター</div><h2>' + esc(title) + '</h2><p class="lead">メーターに表示されている総走行距離を入力してください。車庫の中で少し動かしただけでも、表示されている数字をそのまま入れてください。</p>';
+  h += '<div class="meterbox"><div class="k">ODOMETER</div><input id="meter" type="number" inputmode="numeric" placeholder="000000" oninput="meterDiff()"><div class="row"><span>前回 <span class="num">' + (last ? km(last) + ' km' : '記録なし') + '</span></span><span class="diff" id="mDiff"></span></div></div>';
+  if (D.car.meterOff) h += '<div class="note info" style="display:block;margin:0 0 12px;line-height:1.6">この車はメーターを交換しています。<b>メーターに表示されている数字をそのまま</b>入力してください。交換前の距離（' + km(D.car.meterOff) + ' km）は自動で足します。</div>';
+  h += '<div id="mWarn"></div><button class="btn btn-primary" onclick="checkMeter()">次へ</button>';
+  if (optional) h += '<button class="btn btn-ghost" onclick="S.meter=\'\';S.meterNext()">分からないのでスキップ</button>';
+  view(h + '</div>');
+  S.meterNext = onNext; S.meterConfirmed = false;
+}
+function realM(v) { var o = Number(D.car.meterOff) || 0; return v && o && v < o ? v + o : v; }
+function meterDiff() { var raw = Number($('meter').value), v = realM(raw), last = D.car.lastMeter; $('mDiff').textContent = (v && v !== raw ? '実際 ' + km(v) + ' km　' : '') + (v && last ? (v - last >= 0 ? '+' : '') + km(v - last) + ' km' : ''); S.meterConfirmed = false; $('mWarn').innerHTML = ''; }
+function checkMeter(force) {
+  var v = realM(Number($('meter').value)), last = D.car.lastMeter;
+  if (!v) { $('mWarn').innerHTML = '<div class="note err">メーターの数字を入力してください。</div>'; return; }
+  var lim = S.meterNext === alightIssue ? 500 : 1000;
+  var why = !last ? '' : String(Math.round(v)).length !== String(Math.round(last)).length ? 'ケタの数が前回と違います' : v < last ? '前回より小さい数字です' : v > last + lim ? '前回より ' + km(lim) + ' km以上増えています' : '';
+  if (why && force !== true) {
+    $('mWarn').innerHTML = '<div class="note warn" style="text-align:center"><div style="font-weight:700">この数字で合っていますか？</div>' +
+      '<div class="num" style="font-size:32px;font-weight:800;margin:6px 0">' + km(v) + ' km</div>' +
+      '<div>前回 ' + km(last) + ' km（' + (v - last >= 0 ? '+' : '') + km(v - last) + ' km）</div><div style="font-weight:700;margin-top:4px">' + why + '。メーターをもう一度見てください</div></div>' +
+      '<button class="btn btn-primary" onclick="checkMeter(true)">合っている（このまま進む）</button>' +
+      '<button class="btn btn-ghost" onclick="var m=$(\'meter\');m.focus();m.select();window.scrollTo(0,0)">打ち直す</button>';
+    return;
+  }
+  S.meter = v; S.meterNext();
+}
+function boardMeter() { meterForm(4, 4, '出発時のメーター', boardOil); }
+
+function boardOil() {
+  var c = D.car, m = S.meter;
+  var need = (!c.oilNext && !c.oilUnknown) || (c.oilNext && m && m >= c.oilNext);
+  if (!need) { boardSend(); return; }
+  var h = '<div class="card"><div class="eyebrow">オイル管理</div><h2>オイル交換ステッカーの確認</h2><p class="lead">' + (c.oilNext ? '交換予定の ' + km(c.oilNext) + ' km を過ぎています。交換済みなら、新しいステッカーの「次回交換km」を入力してください。' : 'この車両のオイル交換時期がまだ登録されていません。フロントガラスのステッカーにある「次回交換km」を入力してください。') + '</p>';
+  h += '<input class="field num" id="oil" type="number" inputmode="numeric" placeholder="例）55000" style="font-size:24px;font-weight:700">';
+  h += '<div class="stack" style="margin-top:14px"><button class="btn btn-primary" onclick="S.oilNext=$(\'oil\').value||\'\';boardSend()">登録して出発</button>';
+  h += '<button class="btn btn-ghost" onclick="S.oilNext=' + (c.oilNext ? '\'\'' : '\'unknown\'') + ';boardSend()">' + (c.oilNext ? 'まだ交換していない' : 'ステッカーがない・分からない') + '</button></div></div>';
+  view(h);
+}
+function boardSend() {
+  var plist = S.photos && Object.keys(S.photos).length ? LABELS.map(function (l) { return { label: l, data: S.photos[l] }; }) : [];
+  var dlist = (S.dmg || []).map(function (d, i) { return { label: 'キズ' + (i + 1), data: d }; });
+  upload(dlist).then(function (dIds) {
+    return upload(plist).then(function (pIds) {
+      return run('apiBoard', [{ carId: D.car.id, name: S.name, check: S.check, damageNote: S.dmgNote || '', damagePhotoIds: dIds, photoIds: pIds, meter: S.meter, oilNext: S.oilNext }]);
+    });
+  }).then(function (res) {
+    var extra = (res.notes || []).map(function (n) { return '<div class="note warn">' + esc(n) + '</div>'; }).join('');
+    if (S.check === 'キズあり') extra += '<div class="note info">キズの報告を管理者に送信しました。ご協力ありがとうございます。</div>';
+    finish('出発を記録しました', '帰着したら、もう一度QRコードを読み取って「帰着を報告する」を押してください。',
+      [['運転者', S.name], ['出発メーター', km(S.meter) + ' km'], ['外観チェック', S.check === 'キズあり' ? 'キズを報告' : S.check === '異常なし' ? '異常なし' : '初回登録'], ['点検写真', (S.photos && Object.keys(S.photos).length) ? '4枚 撮影' : '本日撮影済み']], extra);
+  }).catch(function () {});
+}
+
+/* ---------- 帰着 ---------- */
+function alightMeter() {
+  S.endAt = '';
+  var st = D.car.sinceIso ? new Date(D.car.sinceIso) : null, now = new Date();
+  var otherDay = st && st.toDateString() !== now.toDateString();
+  if (st && (otherDay || now.getHours() >= 20 || now - st >= 9 * 3600000)) endTimeForm(st, now);
+  else meterForm(1, 3, '帰着時のメーター', alightIssue);
+}
+/* ---------- 直帰・入れ忘れ：実際に降りた時刻（2026-12-18） ---------- */
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+function ymd(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+function hm(d) { return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+function endTimeForm(st, now) {
+  var def = st.toDateString() !== now.toDateString() ? new Date(st.getFullYear(), st.getMonth(), st.getDate(), 18, 0) : now;
+  if (def <= st) def = now;
+  var h = '<div class="card"><div class="eyebrow">帰着の時刻</div><h2>車を降りたのはいつですか？</h2><p class="lead">' + esc(D.car.since) + ' に出発した記録です。直帰した時や、入力を忘れていた時は、実際に車を降りた時刻を入れてください。使用時間を正しく出すためです。</p>';
+  h += '<div class="stack"><button class="btn btn-primary" onclick="S.endAt=\'\';meterForm(1,3,\'帰着時のメーター\',alightIssue)">' + IC.check + 'たった今 降りた（' + hm(now) + '）</button></div>';
+  h += '<div class="sec">降りた日時を入れる</div><div class="grid2"><input class="field num" id="endD" type="date" value="' + ymd(def) + '" min="' + ymd(st) + '" max="' + ymd(now) + '"><input class="field num" id="endT" type="time" value="' + hm(def) + '"></div>';
+  h += '<div id="endWarn"></div><button class="btn btn-soft" style="margin-top:12px" onclick="endTimeSet()">この時刻で進む</button>';
+  view(h + '<button class="btn btn-ghost" onclick="home()">戻る</button></div>');
+}
+function endTimeSet() {
+  var d = $('endD').value, t = $('endT').value;
+  var at = d && t ? new Date(d + 'T' + t + ':00') : null, st = new Date(D.car.sinceIso), now = new Date();
+  var why = !at || isNaN(at.getTime()) ? '日付と時刻を入れてください。' : at <= st ? '出発（' + D.car.since + '）より後の時刻にしてください。' : at > now ? 'これから先の時刻は入れられません。' : '';
+  if (why) { $('endWarn').innerHTML = '<div class="note err" style="display:block;margin-top:10px">' + esc(why) + '</div>'; return; }
+  S.endAt = at.toISOString(); S.endLabel = (at.getMonth() + 1) + '/' + at.getDate() + ' ' + hm(at);
+  meterForm(1, 3, '帰着時のメーター', alightIssue);
+}
+function alightIssue() {
+  S.issue = undefined; S.dmg = [];
+  var h = '<div class="card">' + steps(2, 3) + '<div class="eyebrow">STEP 2 ・ 車両の状態</div><h2>気になる点はありましたか？</h2><p class="lead">小さなこすりキズでも報告をお願いします。</p><div class="stack">';
+  h += '<button class="opt" onclick="S.issue=\'なし\';alightFuel()"><div class="ic" style="background:var(--ok-l);color:var(--ok)">' + IC.check + '</div><div><b>特になし</b><small>キズ・不具合はありません</small></div></button>';
+  h += '<button class="opt" onclick="issueForm(\'ぶつけた・こすった\')"><div class="ic" style="background:var(--ng-l);color:var(--ng)">' + IC.dent + '</div><div><b>ぶつけた・こすった</b><small>写真とひとことで報告</small></div></button>';
+  h += '<button class="opt" onclick="issueForm(\'警告灯・その他\')"><div class="ic" style="background:var(--warn-l);color:var(--warn)">' + IC.light + '</div><div><b>警告灯・その他の不具合</b><small>異音・警告灯など</small></div></button>';
+  view(h + '</div></div>');
+}
+function issueForm(kind) {
+  S.issue = kind; S.dmg = [];
+  var h = '<div class="card">' + steps(2, 3) + '<div class="eyebrow" style="color:var(--ng)">報告</div><h2>' + esc(kind) + '</h2><p class="lead">写真（1〜3枚・なしでも可）と、状況をひとこと。</p><div class="grid2" id="dmgSlots"></div>';
+  h += '<div class="sec">状況</div><textarea class="field" id="isNote" placeholder="例）駐車場で左ミラーをこすった"></textarea>';
+  view(h + '<button class="btn btn-primary" style="margin-top:14px" onclick="S.issueNote=$(\'isNote\').value;alightFuel()">次へ</button></div>');
+  renderDmg();
+}
+function alightFuel() {
+  var h = '<div class="card">' + steps(3, 3) + '<div class="eyebrow">STEP 3 ・ 給油</div><h2>給油はしましたか？</h2><p class="lead">会社のカードで給油した場合に記録します。</p><div class="stack">';
+  h += '<button class="opt" onclick="S.fuel=false;alightSend()"><div class="ic" style="background:var(--bg);color:var(--sub)">' + IC.check + '</div><div><b>給油していない</b></div></button>';
+  h += '<button class="opt" onclick="fuelForm()"><div class="ic" style="background:var(--blue-l);color:var(--blue)">' + IC.fuel + '</div><div><b>給油した</b><small>量を入力（分からなければ空欄）</small></div></button>';
+  view(h + '</div></div>');
+}
+function fuelForm() {
+  S.fuel = true;
+  var h = '<div class="card">' + steps(3, 3) + '<div class="eyebrow">STEP 3 ・ 給油</div><h2>給油量</h2><div class="meterbox"><div class="k">LITERS</div><input id="fuelL" type="number" inputmode="decimal" placeholder="0.0"><div class="row"><span>分からなければ空欄でOK</span><span>L</span></div></div>';
+  if (!D.car.tireDone) {
+    h += '<div class="note info">今月最初の給油です。ガソリンスタンドでタイヤの空気圧を確認しましたか？</div><div class="stack">';
+    h += '<button class="btn btn-ok" onclick="S.tire=\'確認した\';S.fuelL=$(\'fuelL\').value;alightSend()">' + IC.check + '空気圧を確認した</button>';
+    h += '<button class="btn btn-soft" onclick="S.tire=\'まだ\';S.fuelL=$(\'fuelL\').value;alightSend()">まだ確認していない</button></div>';
+  } else h += '<button class="btn btn-primary" onclick="S.fuelL=$(\'fuelL\').value;alightSend()">記録する</button>';
+  view(h + '</div>');
+}
+/* ---------- 給油だけを記録（運行中でもOK） ---------- */
+function fuelOnly() {
+  S.fuel = true;
+  var h = '<div class="card">' + steps(2, 2) + '<div class="eyebrow">給油</div><h2>給油を記録</h2><p class="lead">入れ終わったら記録してください。乗っていなくてもOKです。</p>';
+  h += '<div class="meterbox"><div class="k">LITERS</div><input id="fuelL" type="number" inputmode="decimal" placeholder="0.0"><div class="row"><span>分からなければ空欄でOK</span><span>L</span></div></div>';
+  if (!D.car.tireDone) {
+    h += '<div class="sec">この給油の時に、空気圧も見ましたか？</div><div class="stack">';
+    h += '<button class="btn btn-ok" onclick="fuelSend(\'確認した\')">' + IC.check + '見た</button>';
+    h += '<button class="btn btn-soft" onclick="fuelSend(\'まだ\')">見ていない</button></div>';
+  } else h += '<button class="btn btn-primary" onclick="fuelSend(\'\')">記録する</button>';
+  view(h + '<button class="btn btn-ghost" onclick="home()">やめる</button></div>');
+}
+function fuelBad(v) {
+  var n = Number(v);
+  if (v !== '' && v != null && n > 300) { window.alert('給油量が ' + v + ' L になっています。\nメーターの数字を入れていませんか？ 給油した量（L）を入れ直してください。分からなければ空欄でOKです。'); return true; }
+  return false;
+}
+function fuelSend(tire) {
+  var l = $('fuelL').value;
+  if (fuelBad(l)) return;
+  run('apiFuel', [{ carId: D.car.id, name: S.name, fuelL: l, tire: tire || '' }], '給油を記録中…').then(function () {
+    finish('給油を記録しました', 'ありがとうございます。', [['運転者', S.name], ['給油量', l ? l + ' L' : '未入力']], '');
+  });
+}
+function alightSend() {
+  if (fuelBad(S.fuelL)) { S.fuelL = ''; var fi = $('fuelL'); if (fi) { fi.value = ''; fi.focus(); } return; }
+  var dlist = (S.dmg || []).map(function (d, i) { return { label: '異常' + (i + 1), data: d }; });
+  upload(dlist).then(function (ids) {
+    return run('apiAlight', [{ carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: ids, fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '', endAt: S.endAt || '' }]);
+  }).then(function (res) {
+    var extra = S.issue && S.issue !== 'なし' ? '<div class="note info">報告を管理者に送信しました。ありがとうございます。</div>' : '';
+    finish('帰着を記録しました', 'お疲れさまでした。カギをボードに戻してください。',
+      [['運転者', S.name]].concat(S.endAt ? [['降りた時刻', S.endLabel]] : []).concat([['帰着メーター', km(S.meter) + ' km'], ['今回の走行', res.dist ? km(res.dist) + ' km' : '—'], ['給油', S.fuel ? (S.fuelL ? S.fuelL + ' L' : 'あり') : 'なし']]), extra);
+  }).catch(function () {});
+}
+
+/* ---------- ステータス ---------- */
+function statusFlow(st) {
+  S.status = st;
+  var h = '<div class="card"><div class="eyebrow" style="color:var(--ng)">車両ステータス</div><h2>「' + esc(st) + '」に変更</h2><p class="lead">分かる範囲で入力してください。</p>';
+  h += '<div class="sec">メーター（任意）</div><input class="field num" id="stMeter" type="number" inputmode="numeric" placeholder="例）52340"><div class="sec">備考（修理先・期間など・任意）</div><textarea class="field" id="stMemo" placeholder="例）〇〇自動車へ入庫。11/18〜11/25の予定"></textarea><div class="sec">戻り予定日（任意）</div><input class="field num" id="stBack" type="date">';
+  h += '<div class="stack" style="margin-top:14px"><button class="btn btn-primary" onclick="statusSend()">' + IC.wrench + '変更する</button><button class="btn btn-ghost" onclick="home()">戻る</button></div></div>';
+  view(h);
+}
+function statusSend() {
+  run('apiSetStatus', [{ carId: D.car.id, status: S.status, meter: $('stMeter').value, memo: $('stMemo').value, back: $('stBack').value }]).then(function () {
+    finish('「' + S.status + '」に変更しました', '戻ってきたら、QRコードを読み取って「運用に戻す」を押してください。', [], '');
+  }).catch(function () {});
+}
+function returnMeter() { meterForm(3, 3, '現在のメーター', returnSend, true); }
+function returnSend() {
+  upload(LABELS.map(function (l) { return { label: l, data: S.photos[l] }; })).then(function (ids) {
+    return run('apiReturn', [{ carId: D.car.id, name: S.name, meter: S.meter, photoIds: ids }]);
+  }).then(function () {
+    finish('運用に戻しました', '撮影した写真が、今後の外観チェックの基準になります。', [['担当', S.name]], '');
+  }).catch(function () {});
+}
+
+function finish(title, body, rows, extra) {
+  var h = '<div class="card done"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>' + esc(title) + '</h2><p class="lead" style="margin:0">' + esc(body) + '</p>';
+  if (rows.length) { h += '<div class="summary">'; rows.forEach(function (r) { h += '<div><span>' + esc(r[0]) + '</span><b>' + esc(r[1]) + '</b></div>'; }); h += '</div>'; }
+  view(h + (extra || '') + '<button class="btn btn-soft" style="margin-top:12px" onclick="start()">車両画面に戻る</button></div>');
+}
+
+/* ========== 新しい送り方（案2）: 撮ったそばから写真を送り、登録は先にスマホへ控えてから裏で送る ========== */
+var OB = (function () {
+  var dbp = null, pumping = false, timer = null, wait = [3000, 8000, 20000, 60000], pre = new Map(), listeners = [];
+  function db() {
+    if (!dbp) dbp = new Promise(function (ok, ng) {
+      var r = indexedDB.open('ekc_sharyo_outbox_renshu', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('jobs', { keyPath: 'id' }); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ng(r.error); };
+    });
+    return dbp;
+  }
+  function tx(mode, f) {
+    return db().then(function (d) { return new Promise(function (ok, ng) {
+      var t = d.transaction('jobs', mode), q = f(t.objectStore('jobs'));
+      t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { ng(t.error); };
+    }); });
+  }
+  function all() { return tx('readonly', function (s) { return s.getAll(); }).then(function (a) { return a.sort(function (x, y) { return x.at - y.at; }); }); }
+  function put(j) { return tx('readwrite', function (s) { return s.put(j); }); }
+  function del(id) { return tx('readwrite', function (s) { return s.delete(id); }); }
+  function uid() { return Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  function tell(ev, job, x) { listeners.forEach(function (f) { f(ev, job, x); }); }
+  /* 撮った瞬間に送り始める。失敗しても黙って、登録の時に送り直す */
+  function early(car, label, data) {
+    var k = car + '|' + label + '|' + data;
+    if (pre.has(k)) return pre.get(k);
+    var p = apiRaw('apiUploadPhoto', [car, label, data]);
+    pre.set(k, p); p.catch(function () { pre.delete(k); });
+    return p;
+  }
+  /* 控えが書けたら完了を返す。書けない端末では呼び出し側が今までの送り方に戻す */
+  function add(fn, payload, photos) {
+    var j = { id: uid(), at: Date.now(), car: payload.carId, fn: fn, payload: payload, photos: photos, tries: 0, err: '' };
+    return put(j).then(function () { pump(); return j; });
+  }
+  function sendOne(j) {
+    return Promise.all(j.photos.map(function (p) {
+      if (p.id) return p.id;
+      return early(j.car, p.label, p.data).then(function (id) { p.id = id; });
+    })).then(function () {
+      var a = Object.assign({}, j.payload, { reqId: j.id, sentAt: new Date(j.at).toISOString() });
+      j.photos.forEach(function (p) { (a[p.slot] = a[p.slot] || []).push(p.id); });
+      return put(j).then(function () { return apiRaw(j.fn, [a], true); });
+    });
+  }
+  function pump() {
+    if (pumping) return; pumping = true; clearTimeout(timer);
+    (function next() {
+      all().then(function (a) {
+        var j = a.filter(function (x) { return !x.err; })[0];
+        if (!j) { pumping = false; return; }
+        tell('sending', j);
+        return sendOne(j).then(function (res) { return del(j.id).then(function () { tell('done', j, res); next(); }); }, function (e) {
+          j.tries++;
+          if (e && e.final) j.err = String(e.message || e);
+          return put(j).then(function () {
+            tell(j.err ? 'refused' : 'retry', j, e);
+            if (j.err) { next(); return; }
+            pumping = false; timer = setTimeout(pump, wait[Math.min(j.tries - 1, wait.length - 1)]);
+          });
+        });
+      }).catch(function () { pumping = false; timer = setTimeout(pump, 8000); });
+    })();
+  }
+  window.addEventListener('online', pump);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pump(); });
+  return { early: early, add: add, all: all, del: del, pump: pump, on: function (f) { listeners.push(f); } };
+})();
+
+function takeEarly(label, data) { if (NEW_WAY()) OB.early(D.car.id, label, data); }
+take = function (inp, l) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.photos[l] = d; takeEarly(l, d); renderSlots(); }); };
+takeDmg = function (inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.dmg[i] = d; S.dmg = S.dmg.filter(Boolean); takeEarly((S.issue === undefined || S.mode === 'board' ? 'キズ' : '異常') + (i + 1), d); renderDmg(); }); };
+
+var CUR = '';
+function badge(state, msg) {
+  var b = document.getElementById('obBadge'); if (!b) return;
+  var v = { sending: ['warn', '送信中です。「登録済みです」に変わるまで、画面を開いたままお待ちください。途中で閉じても内容はこのスマホに残り、次にこのアプリを開いた時に自動で送ります。'], retry: ['warn', '電波が弱いため、自動で送り直しています。後でもう一度この画面を開くと確実です。'], done: ['info', '登録済みです。画面を閉じて大丈夫です。'], refused: ['err', '登録できませんでした：' + (msg || '')] }[state];
+  b.className = 'note ' + v[0]; b.dataset.state = state; b.textContent = v[1];
+}
+OB.on(function (ev, j, x) {
+  if (j.id !== CUR) return;
+  badge(ev, j.err);
+  if (ev === 'done') {
+    (x && x.notes || []).forEach(function (n) { var e = document.createElement('div'); e.className = 'note warn'; e.textContent = n; $('obBadge').after(e); });
+    var d = document.querySelector('[data-dist]'); if (d && x && x.dist) d.textContent = km(x.dist) + ' km';
+  }
+});
+function sendNew(fn, payload, photos, show, old) {
+  busy(true, '控えを保存中…');
+  OB.add(fn, payload, photos).then(function (j) { CUR = j.id; busy(false); show(); badge('sending'); }, function () { busy(false); old(); });
+}
+var BADGE = '<div id="obBadge" class="note warn" style="margin-top:12px"></div>';
+var oldBoardSend = boardSend, oldAlightSend = alightSend, oldStart = start;
+boardSend = function () {
+  if (!NEW_WAY()) { oldBoardSend(); return; }
+  var ph = (S.dmg || []).map(function (d, i) { return { slot: 'damagePhotoIds', label: 'キズ' + (i + 1), data: d }; });
+  if (S.photos && Object.keys(S.photos).length) LABELS.forEach(function (l) { ph.push({ slot: 'photoIds', label: l, data: S.photos[l] }); });
+  sendNew('apiBoard', { carId: D.car.id, name: S.name, check: S.check, damageNote: S.dmgNote || '', damagePhotoIds: [], photoIds: [], meter: S.meter, oilNext: S.oilNext }, ph, function () {
+    finish('出発を受け付けました', '帰着したら、もう一度QRコードを読み取って「帰着を報告する」を押してください。', [['運転者', S.name], ['出発メーター', km(S.meter) + ' km'], ['外観チェック', S.check === 'キズあり' ? 'キズを報告' : S.check === '異常なし' ? '異常なし' : '初回登録']], BADGE);
+  }, oldBoardSend);
+};
+alightSend = function () {
+  if (!NEW_WAY()) { oldAlightSend(); return; }
+  if (fuelBad(S.fuelL)) { S.fuelL = ''; return; }
+  var ph = (S.dmg || []).map(function (d, i) { return { slot: 'issuePhotoIds', label: '異常' + (i + 1), data: d }; });
+  sendNew('apiAlight', { carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: [], fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '', endAt: S.endAt || '' }, ph, function () {
+    finish('帰着を受け付けました', 'お疲れさまでした。カギをボードに戻してください。', [['運転者', S.name], ['帰着メーター', km(S.meter) + ' km'], ['給油', S.fuel ? (S.fuelL ? S.fuelL + ' L' : 'あり') : 'なし']], BADGE);
+  }, oldAlightSend);
+};
+/* 開いた時：控えが残っていたら、先に送り切ってから車の状態を出す（古い状態を見せないため） */
+start = function () {
+  if (!NEW_WAY() || !CAR_ID) { oldStart(); return; }
+  OB.all().then(function (a) {
+    var bad = a.filter(function (j) { return j.car === CAR_ID && j.err; }), left = a.filter(function (j) { return j.car === CAR_ID && !j.err; });
+    if (bad.length) {
+      view('<div class="card"><h2>登録できなかった内容があります</h2>' + bad.map(function (j) { return '<div class="note err">' + esc(j.payload.name) + ' さん・メーター ' + km(j.payload.meter) + ' km：' + esc(j.err) + '</div>'; }).join('') + '<p class="lead">内容を確認して、もう一度入力してください。</p><button class="btn btn-primary" id="obOk">確認しました</button></div>');
+      $('obOk').onclick = function () { Promise.all(bad.map(function (j) { return OB.del(j.id); })).then(start); }; return;
+    }
+    if (!left.length) { OB.pump(); oldStart(); return; }
+    view('<div class="card"><h2>前の登録を送っています</h2><div class="note warn" id="obLeft">スマホに控えていた ' + left.length + '件を自動で送っています。終わると車の画面になります。</div></div>');
+    OB.pump();
+    (function look() { OB.all().then(function (b) { if (!$('obLeft')) return; if (b.some(function (j) { return j.car === CAR_ID && !j.err; })) setTimeout(look, 300); else start(); }); })();
+  }, oldStart);
+};
+/* ========== 本物の裏側へ送る ========== */
+/* e.final = true の時だけ「登録できませんでした」。それ以外（電波・混雑・Googleの不調）は送り直す */
+function apiRaw(fn, args, light) {
+  var body = JSON.stringify({ v: NEW_WAY() ? 2 : 1, fn: fn, args: args || [], t: memberT() });
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: !!light && body.length < 20000 })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.auth === false) { try { localStorage.removeItem(MEMBER_KEY); } catch (e) {} return askMember('').then(function () { return apiRaw(fn, args, light); }); }
+      if (!j || !j.ok) throw new Error((j && j.msg) || 'エラー');
+      if (j.data && j.data.ok === false) { var e = new Error(j.data.msg); e.final = !!j.data.final; throw e; }
+      return j.data;
+    });
+}
+api = apiRaw;
+/* ========== 練習用の画面だけの部品（本番には入れない） ========== */
+function NEW_WAY() { return $('wNew').checked; }
+var T0 = 0;
+['boardSend', 'alightSend'].forEach(function (k) { var f = window[k]; window[k] = function () { T0 = performance.now(); f(); }; });
+function sec(t) { $('tSec').textContent = t + '：' + ((performance.now() - T0) / 1000).toFixed(1) + '秒'; }
+var oldFin = finish;
+finish = function (a, b, c, d) { oldFin(a, b, c, d); if (T0 && !NEW_WAY()) sec('登録が終わるまで'); };
+OB.on(function (ev, j) { if (ev === 'done' && j.id === CUR && T0) sec('「登録済みです」が出るまで'); });
+$('wNew').onchange = $('wOld').onchange = function () { $('tSec').textContent = ''; start(); };
+start();
+</script>
+</body>
+</html>
