@@ -763,11 +763,23 @@ take = function (inp, l) { if (!inp.files[0]) return; shrink(inp.files[0]).then(
 takeDmg = function (inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.dmg[i] = d; S.dmg = S.dmg.filter(Boolean); takeEarly((S.issue === undefined || S.mode === 'board' ? 'キズ' : '異常') + (i + 1), d); renderDmg(); }); };
 
 var CUR = '';
+/* 知らせは一番上に大きく出す。送信中（黄色・回る輪）→ 登録済み（緑・チェック） */
 function badge(state, msg) {
   var b = document.getElementById('obBadge'); if (!b) return;
-  var v = { sending: ['warn', '送信中です。「登録済みです」に変わるまで、画面を開いたままお待ちください。途中で閉じても内容はこのスマホに残り、次にこのアプリを開いた時に自動で送ります。'], retry: ['warn', '電波が弱いため、自動で送り直しています。後でもう一度この画面を開くと確実です。'], done: ['info', '登録済みです。画面を閉じて大丈夫です。'], refused: ['err', '登録できませんでした：' + (msg || '')] }[state];
-  b.className = 'note ' + v[0]; b.dataset.state = state; b.textContent = v[1];
+  var v = {
+    sending: ['warn', '送信中です', '画面を閉じずに、このままお待ちください。'],
+    retry: ['warn', '送り直しています', '電波が弱いようです。画面を閉じずにお待ちください。閉じた場合も内容はこのスマホに残り、次に開いた時に自動で送ります。'],
+    done: ['info', '登録済みです', '画面を閉じて大丈夫です。'],
+    refused: ['err', '登録できませんでした', msg || 'もう一度入力してください。']
+  }[state], card = b.closest('.done'), h = card.querySelector('h2'), c = card.querySelector('.check');
+  if (!badge.ok) { badge.ok = c.innerHTML; }
+  h.after(b); h.textContent = v[1]; b.className = 'note ' + v[0]; b.dataset.state = state; b.textContent = v[2];
+  b.style.cssText = 'display:block;text-align:center;font-size:16px;font-weight:700;margin:10px 0 14px';
+  var wait = state === 'sending' || state === 'retry';
+  c.style.background = wait ? 'var(--warn-l)' : state === 'refused' ? 'var(--ng-l)' : '';
+  c.innerHTML = wait ? '<span class="obSpin"></span>' : state === 'refused' ? '<b style="font-size:44px;color:#991b1b">!</b>' : badge.ok;
 }
+(function () { var st = document.createElement('style'); st.textContent = '.obSpin{width:38px;height:38px;border-radius:50%;border:5px solid #f3c66b;border-top-color:#92400e;animation:obSpin 1s linear infinite}@keyframes obSpin{to{transform:rotate(360deg)}}'; document.head.appendChild(st); })();
 OB.on(function (ev, j, x) {
   if (j.id !== CUR) return;
   badge(ev, j.err);
