@@ -686,6 +686,157 @@ function finish(title, body, rows, extra) {
   view(h + (extra || '') + '<button class="btn btn-soft" style="margin-top:12px" onclick="start()">車両画面に戻る</button></div>');
 }
 
+function NEW_WAY() { return true; }
+/* ========== 新しい送り方（案2）: 撮ったそばから写真を送り、登録は先にスマホへ控えてから裏で送る ========== */
+var OB = (function () {
+  var dbp = null, pumping = false, timer = null, wait = [3000, 8000, 20000, 60000], pre = new Map(), listeners = [];
+  function db() {
+    if (!dbp) dbp = new Promise(function (ok, ng) {
+      var r = indexedDB.open('ekc_sharyo_outbox', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('jobs', { keyPath: 'id' }); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { ng(r.error); };
+    });
+    return dbp;
+  }
+  function tx(mode, f) {
+    return db().then(function (d) { return new Promise(function (ok, ng) {
+      var t = d.transaction('jobs', mode), q = f(t.objectStore('jobs'));
+      t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { ng(t.error); };
+    }); });
+  }
+  function all() { return tx('readonly', function (s) { return s.getAll(); }).then(function (a) { return a.sort(function (x, y) { return x.at - y.at; }); }); }
+  function put(j) { return tx('readwrite', function (s) { return s.put(j); }); }
+  function del(id) { return tx('readwrite', function (s) { return s.delete(id); }); }
+  function uid() { return Date.now().toString(36) + '-' + Array.from(crypto.getRandomValues(new Uint8Array(8))).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(''); }
+  function tell(ev, job, x) { listeners.forEach(function (f) { f(ev, job, x); }); }
+  /* 撮った瞬間に送り始める。失敗しても黙って、登録の時に送り直す */
+  function early(car, label, data) {
+    var k = car + '|' + label + '|' + data;
+    if (pre.has(k)) return pre.get(k);
+    var p = apiRaw('apiUploadPhoto', [car, label, data]);
+    pre.set(k, p); p.catch(function () { pre.delete(k); });
+    return p;
+  }
+  /* 控えが書けたら完了を返す。書けない端末では呼び出し側が今までの送り方に戻す */
+  function add(fn, payload, photos) {
+    var j = { id: uid(), at: Date.now(), car: payload.carId, fn: fn, payload: payload, photos: photos, tries: 0, err: '' };
+    return put(j).then(function () { pump(); return j; });
+  }
+  function sendOne(j) {
+    return Promise.all(j.photos.map(function (p) {
+      if (p.id) return p.id;
+      return early(j.car, p.label, p.data).then(function (id) { p.id = id; });
+    })).then(function () {
+      var a = Object.assign({}, j.payload, { reqId: j.id, sentAt: new Date(j.at).toISOString() });
+      j.photos.forEach(function (p) { (a[p.slot] = a[p.slot] || []).push(p.id); });
+      return put(j).then(function () { return apiRaw(j.fn, [a], true); });
+    });
+  }
+  function pump() {
+    if (pumping) return; pumping = true; clearTimeout(timer);
+    (function next() {
+      all().then(function (a) {
+        var j = a.filter(function (x) { return !x.err; })[0];
+        if (!j) { pumping = false; return; }
+        tell('sending', j);
+        return sendOne(j).then(function (res) { return del(j.id).then(function () { tell('done', j, res); next(); }); }, function (e) {
+          j.tries++;
+          if (e && e.final) j.err = String(e.message || e);
+          return put(j).then(function () {
+            tell(j.err ? 'refused' : 'retry', j, e);
+            if (j.err) { next(); return; }
+            pumping = false; timer = setTimeout(pump, wait[Math.min(j.tries - 1, wait.length - 1)]);
+          });
+        });
+      }).catch(function () { pumping = false; timer = setTimeout(pump, 8000); });
+    })();
+  }
+  window.addEventListener('online', pump);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) pump(); });
+  return { early: early, add: add, all: all, del: del, pump: pump, on: function (f) { listeners.push(f); } };
+})();
+
+function takeEarly(label, data) { if (NEW_WAY()) OB.early(D.car.id, label, data); }
+take = function (inp, l) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.photos[l] = d; takeEarly(l, d); renderSlots(); }); };
+takeDmg = function (inp, i) { if (!inp.files[0]) return; shrink(inp.files[0]).then(function (d) { S.dmg[i] = d; S.dmg = S.dmg.filter(Boolean); takeEarly((S.issue === undefined || S.mode === 'board' ? 'キズ' : '異常') + (i + 1), d); renderDmg(); }); };
+
+var CUR = '';
+/* 知らせは一番上に大きく出す。送信中（黄色・回る輪）→ 登録済み（緑・チェック） */
+function badge(state, msg) {
+  var b = document.getElementById('obBadge'); if (!b) return;
+  var v = {
+    sending: ['warn', '送信中です', '画面を閉じずに、このままお待ちください。'],
+    retry: ['warn', '送り直しています', '電波が弱いようです。画面を閉じずにお待ちください。閉じた場合も内容はこのスマホに残り、次に開いた時に自動で送ります。'],
+    done: ['info', '登録済みです', '画面を閉じて大丈夫です。'],
+    refused: ['err', '登録できませんでした', msg || 'もう一度入力してください。']
+  }[state], card = b.closest('.done'), h = card.querySelector('h2'), c = card.querySelector('.check');
+  if (!badge.ok) { badge.ok = c.innerHTML; }
+  h.after(b); h.textContent = v[1]; b.className = 'note ' + v[0]; b.dataset.state = state; b.textContent = v[2];
+  b.style.cssText = 'display:block;text-align:center;font-size:16px;font-weight:700;margin:10px 0 14px';
+  var wait = state === 'sending' || state === 'retry';
+  c.style.background = wait ? 'var(--warn-l)' : state === 'refused' ? 'var(--ng-l)' : '';
+  c.innerHTML = wait ? '<span class="obSpin"></span>' : state === 'refused' ? '<b style="font-size:44px;color:#991b1b">!</b>' : badge.ok;
+}
+(function () { var st = document.createElement('style'); st.textContent = '.obSpin{width:38px;height:38px;border-radius:50%;border:5px solid #f3c66b;border-top-color:#92400e;animation:obSpin 1s linear infinite}@keyframes obSpin{to{transform:rotate(360deg)}}'; document.head.appendChild(st); })();
+OB.on(function (ev, j, x) {
+  if (j.id !== CUR) return;
+  badge(ev, j.err);
+  if (ev === 'done') {
+    (x && x.notes || []).forEach(function (n) { var e = document.createElement('div'); e.className = 'note warn'; e.textContent = n; $('obBadge').after(e); });
+    var d = document.querySelector('[data-dist]'); if (d && x && x.dist) d.textContent = km(x.dist) + ' km';
+  }
+});
+function sendNew(fn, payload, photos, show, old) {
+  busy(true, '控えを保存中…');
+  OB.add(fn, payload, photos).then(function (j) { CUR = j.id; busy(false); show(); badge('sending'); }, function () { busy(false); old(); });
+}
+var BADGE = '<div id="obBadge" class="note warn" style="margin-top:12px"></div>';
+var oldBoardSend = boardSend, oldAlightSend = alightSend, oldStart = start;
+boardSend = function () {
+  if (!NEW_WAY()) { oldBoardSend(); return; }
+  var ph = (S.dmg || []).map(function (d, i) { return { slot: 'damagePhotoIds', label: 'キズ' + (i + 1), data: d }; });
+  if (S.photos && Object.keys(S.photos).length) LABELS.forEach(function (l) { ph.push({ slot: 'photoIds', label: l, data: S.photos[l] }); });
+  sendNew('apiBoard', { carId: D.car.id, name: S.name, check: S.check, damageNote: S.dmgNote || '', damagePhotoIds: [], photoIds: [], meter: S.meter, oilNext: S.oilNext }, ph, function () {
+    finish('出発を受け付けました', '帰着したら、もう一度QRコードを読み取って「帰着を報告する」を押してください。', [['運転者', S.name], ['出発メーター', km(S.meter) + ' km'], ['外観チェック', S.check === 'キズあり' ? 'キズを報告' : S.check === '異常なし' ? '異常なし' : '初回登録']], BADGE);
+  }, oldBoardSend);
+};
+alightSend = function () {
+  if (!NEW_WAY()) { oldAlightSend(); return; }
+  if (fuelBad(S.fuelL)) { S.fuelL = ''; return; }
+  var ph = (S.dmg || []).map(function (d, i) { return { slot: 'issuePhotoIds', label: '異常' + (i + 1), data: d }; });
+  sendNew('apiAlight', { carId: D.car.id, name: S.name, meter: S.meter, issue: S.issue, issueNote: S.issueNote || '', issuePhotoIds: [], fuel: !!S.fuel, fuelL: S.fuelL || '', tire: S.tire || '', endAt: S.endAt || '' }, ph, function () {
+    finish('帰着を受け付けました', 'お疲れさまでした。カギをボードに戻してください。', [['運転者', S.name], ['帰着メーター', km(S.meter) + ' km'], ['給油', S.fuel ? (S.fuelL ? S.fuelL + ' L' : 'あり') : 'なし']], BADGE);
+  }, oldAlightSend);
+};
+/* 開いた時：控えが残っていたら、先に送り切ってから車の状態を出す（古い状態を見せないため） */
+start = function () {
+  if (!NEW_WAY() || !CAR_ID) { oldStart(); return; }
+  OB.all().then(function (a) {
+    var bad = a.filter(function (j) { return j.car === CAR_ID && j.err; }), left = a.filter(function (j) { return j.car === CAR_ID && !j.err; });
+    if (bad.length) {
+      view('<div class="card"><h2>登録できなかった内容があります</h2>' + bad.map(function (j) { return '<div class="note err">' + esc(j.payload.name) + ' さん・メーター ' + km(j.payload.meter) + ' km：' + esc(j.err) + '</div>'; }).join('') + '<p class="lead">内容を確認して、もう一度入力してください。</p><button class="btn btn-primary" id="obOk">確認しました</button></div>');
+      $('obOk').onclick = function () { Promise.all(bad.map(function (j) { return OB.del(j.id); })).then(start); }; return;
+    }
+    if (!left.length) { OB.pump(); oldStart(); return; }
+    view('<div class="card"><h2>前の登録を送っています</h2><div class="note warn" id="obLeft">スマホに控えていた ' + left.length + '件を自動で送っています。終わると車の画面になります。</div></div>');
+    OB.pump();
+    (function look() { OB.all().then(function (b) { if (!$('obLeft')) return; if (b.some(function (j) { return j.car === CAR_ID && !j.err; })) setTimeout(look, 300); else start(); }); })();
+  }, oldStart);
+};
+/* ========== 本物の裏側へ送る ========== */
+/* e.final = true の時だけ「登録できませんでした」。それ以外（電波・混雑・Googleの不調）は送り直す */
+function apiRaw(fn, args, light) {
+  var body = JSON.stringify({ v: NEW_WAY() ? 2 : 1, fn: fn, args: args || [], t: memberT() });
+  return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body, keepalive: !!light && body.length < 20000 })
+    .then(function (r) { return r.json(); })
+    .then(function (j) {
+      if (j && j.auth === false) { try { localStorage.removeItem(MEMBER_KEY); } catch (e) {} return askMember('').then(function () { return apiRaw(fn, args, light); }); }
+      if (!j || !j.ok) throw new Error((j && j.msg) || 'エラー');
+      if (j.data && j.data.ok === false) { var e = new Error(j.data.msg); e.final = !!j.data.final; throw e; }
+      return j.data;
+    });
+}
+api = apiRaw;
 start();
 </script>
 </body>
