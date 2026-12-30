@@ -565,7 +565,7 @@ function delName(i) {
 
 /* ===== 設定 ===== */
 function setView() {
-  var base = location.href.replace(/zaiko-admin\.html.*$/, '');
+  var base = location.href.replace(/zaiko-admin(\.html)?([?#].*)?$/, '');
   return '<h2 class="pt">設定</h2>' +
     '<div class="card"><h4>LINEの知らせ</h4><p>LINE公式アカウント「車両管理」の友だち全員に届きます。</p>' +
     '<ul><li>残りが規定数以下になった時（補充されるまで、同じ品目は1回だけ）</li><li>持っていく・補充の時に、数えた数が記録と合わなかった時</li></ul>' +

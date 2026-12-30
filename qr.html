@@ -49,7 +49,7 @@
 
 <script>
 var API = 'https://script.google.com/macros/s/AKfycbx_LoK0R7JQwjlY-69BImwaYu-SxX2KcpFEmARzuqao_hDmT0Our6Ytnq3Dcd7ROiUu/exec';
-var BASE = location.href.replace(/qr\.html.*$/, '');
+var BASE = location.href.replace(/qr(\.html)?([?#].*)?$/, '');
 /* ---------- 合言葉（2026-12-06）：最初の1回だけ入れる。スマホが覚えるので、次からは入れなくてよい ---------- */
 var MEMBER_KEY = 'ekc_member_t';
 var MEMBER_WAIT = null;
