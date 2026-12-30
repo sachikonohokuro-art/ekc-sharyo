@@ -35,7 +35,7 @@ var PLACES = [
   { id: 'L3', name: '2階 トイレ前の棚' },
   { id: 'L4', name: '2階 総務部の棚' }
 ];
-var BASE = location.href.replace(/zaiko-qr\.html.*$/, '');
+var BASE = location.href.replace(/zaiko-qr(\.html)?([?#].*)?$/, '');
 var sheet = document.getElementById('sheet');
 PLACES.forEach(function (p) {
   var d = document.createElement('div');
